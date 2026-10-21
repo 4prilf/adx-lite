@@ -40,7 +40,7 @@
 >   计费价与预算上限（TTL 30min），避免改价导致历史账单漂移；Kafka `acks=all` + 手动提交
 >   offset + 事件表主键幂等，重复消费不重复计数。
 > - 用**仓储模式**隔离存储，HTTP 与 **gRPC** 双入口共享同一套 service（gRPC 层零业务逻辑）；
->   测试替身收敛在 `internal/testkit`（仅测试引用、不进生产二进制），12 个测试全部离线执行（含 gRPC bufconn 集成测试）。
+>   测试替身收敛在 `internal/testkit`（仅测试引用、不进生产二进制），25 个测试全部离线执行（含 gRPC bufconn 集成测试）。
 
 ### B 版｜投偏架构/中间件/基础平台
 
@@ -51,13 +51,13 @@
 > - 计费与投放规则用**策略模式 + 责任链**建模，规则扩展只新增文件；配置走环境变量（12-factor），
 >   Docker 多阶段构建 + compose 健康检查依赖编排，api/worker 双进程隔离消费者与在线流量。
 > - 依赖装配集中在 `cmd/server` 的组合根，无全局单例，任一依赖可在测试中替换；
->   12 个测试覆盖计费口径、过滤原因、预算边界与 gRPC 集成。
+>   25 个测试覆盖计费口径、过滤原因、预算边界与 gRPC 集成。
 
 ### C 版｜一句话（简历空间紧张时）
 
 > **adx-lite · 广告投放系统（Go/Gin/gRPC/GORM/MySQL/Redis/Kafka/JWT/Docker）**：
 > 独立实现投放-计费-事件-报表闭环；策略模式封装计费、责任链组织过滤、Redis Lua 保证预算原子扣减、
-> HTTP/gRPC 双入口共享业务层，12 个离线测试覆盖核心语义。
+> HTTP/gRPC 双入口共享业务层，25 个离线测试覆盖核心语义。
 
 ---
 
@@ -93,7 +93,7 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 | Kafka 幂等 | "重复消费怎么处理？" | 事件 ID = `type-random`，主键冲突忽略；报表是聚合读，不重复计数 |
 | 双入口共享 service | "gRPC 和 HTTP 有什么区别？" | 契约/传输/错误语义不同；业务同一份，gRPC 层零判断 |
 | 测试替身不进生产 | "怎么在不起数据库的情况下测？" | 仓储与 cache 都是接口，替身放 `internal/testkit`，只被 `*_test.go` 引用；哨兵错误复用生产值保证 `errors.Is` 一致 |
-| 12 个测试离线跑 | "为什么不用 MySQL 测？" | 慢、脆、需要环境；业务语义测在接口层，集成测试用 bufconn |
+| 25 个测试离线跑 | "为什么不用 MySQL 测？" | 慢、脆、需要环境；业务语义测在接口层，集成测试用 bufconn |
 
 **如果你有一条答不上来——直接把那条 bullet 删掉。** 简历不是许愿清单。
 
@@ -117,7 +117,7 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 >
 > **架构上**是三层：handler 只做参数解析和错误映射，service 放业务规则，repository 隔离存储。
 > 依赖是单向的，service 不 import gin、也不 import gorm，它只依赖自己声明的接口。
-> 这个约束的直接好处是：我的 12 个测试完全不用起数据库和 Redis——替身在 `internal/testkit`，
+> 这个约束的直接好处是：我的 25 个测试完全不用起数据库和 Redis——替身在 `internal/testkit`，
 > 只被测试引用，不会编进生产二进制。如果架构没做对，这个替身是写不出来的。
 >
 > **设计上**有两个关键点。计费方式我用策略模式封装，因为 CPC 和 CPM 其实要同时变三件事：
@@ -219,8 +219,8 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 >
 > **项目描述**：面向电商广告外投场景的投放后端，实现"广告主建广告 → 媒体请求投放 →
 > 召回/定向/预算/频控过滤 → eCPM 竞价排序 → 预算扣减 → 点击计费 → 曝光点击事件异步落库 →
-> 按天报表"的最小业务闭环。代码按 handler / service / repository 三层组织，约 3.05k 行生产代码，
-> 9 个 HTTP 接口 + 1 个 gRPC 方法，12 个测试全部离线运行。
+> 按天报表"的最小业务闭环。代码按 domain / application / infra / interfaces 四层组织，约 2.9k 行生产代码，
+> 10 个 HTTP 端点 + 1 个 gRPC 方法，25 个测试全部离线运行。
 >
 > **主要工作**：
 > 1. **计费与投放规则抽象**：用策略模式封装 CPC/CPM 计费（排序分、曝光价、点击价三个方法
@@ -238,7 +238,7 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 
 > **广告投放系统（ADX）｜个人项目｜Go / Gin / gRPC / GORM / MySQL / Redis / Kafka / JWT / Docker**
 > 实现"建广告 → 投放召回与过滤 → eCPM 竞价 → 预算扣减 → 点击计费 → 事件异步落库 → 报表"闭环，
-> 三层架构约 3.05k 行生产代码，9 个 HTTP 接口 + 1 个 gRPC 方法，12 个离线测试。
+> 四层架构约 2.9k 行生产代码，10 个 HTTP 端点 + 1 个 gRPC 方法，25 个离线测试。
 > 策略模式封装 CPC/CPM 计费、责任链组织过滤并返回拦截原因；Redis Lua 保证预算原子扣减，
 > 点击凭证冻结价格；Kafka 消费端主键幂等。
 
@@ -248,7 +248,7 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 > 广告主建广告、媒体请求时选一条广告出来、曝光和点击计费出报表。技术上我主要想解决两个问题：
 > 一是**规则会持续增长**——计费方式用策略模式、投放过滤用责任链，加规则只新增文件；
 > 二是**钱不能错**——预算用 Redis Lua 原子扣减、点击凭证签发时冻结价格、事件靠 Kafka 异步落库
-> 并用主键做幂等。整个项目三层架构约 3.05k 行生产代码，12 个测试不用任何中间件就能跑完，
+> 并用主键做幂等。整个项目四层架构约 2.9k 行生产代码，25 个测试不用任何中间件就能跑完，
 > 测试用的内存替身收敛在 `internal/testkit`，只被测试引用、不进生产二进制。
 
 ### 9.4 英文版（投外企 / 英文简历）
@@ -256,8 +256,8 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 > **Ad Delivery Platform (ADX)** — Personal Project — Go, Gin, gRPC, GORM, MySQL, Redis, Kafka, JWT, Docker
 > Built an ad-delivery backend covering the full loop: ad creation → traffic request → recall with
 > targeting/budget/frequency filtering → eCPM ranking → budget charging → click billing → async
-> event persistence → daily reporting. Layered architecture (handler / service / repository),
-> ~3.05k LOC of production code, 9 HTTP endpoints plus 1 gRPC method, 12 offline tests.
+> event persistence → daily reporting. Layered architecture (domain / application / infra / interfaces),
+> ~2.9k LOC of production code, 10 HTTP endpoints plus 1 gRPC method, 25 offline tests.
 > Modeled billing as a Strategy (CPC/CPM: ranking score, impression price, click price change as a set)
 > and delivery filtering as a Chain of Responsibility that returns explicit reject reasons.
 > Guaranteed budget correctness with an atomic Redis Lua script; froze prices into click tokens to keep
@@ -267,7 +267,7 @@ JD 关键词不要堆成一行技术栈列表——**每个关键词都要挂在
 
 1. **项目名**：简历上写"广告投放系统（ADX）"，仓库叫 `adx-lite`。
    名字里带 "lite" 会让人先入为主觉得"没做完"，而实际它是一个刻意收窄范围的完整闭环。
-2. **数字要真实**：3.05k 行生产代码、9 个 HTTP 接口、1 个 gRPC 方法、12 个测试——面试官会数。
+2. **数字要真实**：2.9k 行生产代码、10 个 HTTP 端点、1 个 gRPC 方法、25 个测试——面试官会数。
    改完代码记得回来改这里的数字（`make test` 会告诉你实际测试数）。
 3. **时间写真实开发区间**，别写成 3 个月（学习项目一般 2~4 周）。
 4. **"主要工作"里的每一条都要能指到文件**：1 → `application/pricing/pricing.go`、`application/delivery/filter.go`；

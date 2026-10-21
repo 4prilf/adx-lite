@@ -487,7 +487,7 @@ proto 里带 `map<string,int32> skipped`，所以 gRPC 调用方也能回答"为
 
 | | HTTP | gRPC |
 | --- | --- | --- |
-| 端点 | 9 个（含广告管理、报表） | 1 个（只有 `SelectAd`） |
+| 端点 | 10 个（含广告管理、报表、退出登录） | 1 个（只有 `SelectAd`） |
 | **鉴权** | `middleware.Auth`（**JWT**：人登录后换令牌，`Bearer` 携带） | **`APIKeyInterceptor`（预共享 API Key）**：机器调用，metadata `x-adx-key` |
 | 空结果 | `200 {filled:false, skipped}` | `{filled:false, skipped}, nil` |
 | 参数错误 | `400 {error}` | `codes.InvalidArgument` |
@@ -708,5 +708,5 @@ POST /api/v1/delivery/select
 
 `interfaces` 负责**翻译**（DTO/pb ⇄ 入参出参），`delivery` 负责**编排**（步骤与失败策略），
 `pricing` 负责**规则**（不同计费方式的行为组合），`report` 负责**读侧口径**（聚合与派生指标）。
-四者的共同约束是：**只认识 `domain` 的接口**——所以 `internal/testkit` 的内存替身能让 21 个测试
+四者的共同约束是：**只认识 `domain` 的接口**——所以 `internal/testkit` 的内存替身能让 25 个测试
 在几秒内离线跑完，而这正是这套分层"做对了"的最直接证据。

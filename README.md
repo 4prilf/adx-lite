@@ -1,6 +1,6 @@
 # adx-lite · 广告投放系统（学习版）
 
-一个**刻意做小**的广告投放后端：41 个生产代码文件、约 3,050 行，另有 12 个离线测试（替身 + 测试约 840 行）。
+一个**刻意做小**的广告投放后端：44 个生产代码文件、约 2,900 行，另有 25 个离线测试（含测试替身约 1,060 行）。
 业务只保留三件事——**建广告、投放选广告、曝光/点击计费**——把注意力全部放在
 **分层架构、设计模式、可维护性**上，同时把技术栈打齐：Gin / gRPC / GORM / MySQL / Redis / Kafka / JWT / Docker。
 
@@ -19,7 +19,7 @@ make smoke          # 注册→登录→建广告→开启→投放→点击→�
 **测试不需要任何中间件**：
 
 ```bash
-go test ./...       # 12 个测试，约 2 秒
+go test ./...       # 25 个测试，约 4 秒
 ```
 
 业务层只依赖接口，测试用的内存替身在 `internal/testkit`——它只被 `*_test.go` 引用，
@@ -136,7 +136,7 @@ cmd/worker → 消费事件 → 幂等落库（主键冲突忽略）→ 报表�
 
 | 技术 | 在本项目的位置 | 面试会追问什么 |
 | --- | --- | --- |
-| **Gin** | `httpapi/`，7 个接口 | 中间件执行顺序、`c.Set/Get` 传值、错误映射集中化 |
+| **Gin** | `interfaces/http/`，10 个业务端点 | 中间件执行顺序、`c.Set/Get` 传值、错误映射集中化 |
 | **gRPC** | `grpcapi/` + `api/proto`，buf 生成 | 为什么用 gRPC、`filled=false` 为什么不用 error、bufconn 怎么测 |
 | **GORM** | `repository/mysqldb` | 连接池参数、`ON DUPLICATE KEY` 幂等、错误码翻译 |
 | **MySQL** | 3 张表（account/ad/event） | 索引设计、为什么金额用整数分、为什么事件只追加 |
@@ -148,7 +148,7 @@ cmd/worker → 消费事件 → 幂等落库（主键冲突忽略）→ 报表�
 ## 测试
 
 ```bash
-go test ./...        # 12 个测试，约 2 秒，全部离线
+go test ./...        # 25 个测试，约 4 秒，全部离线
 ```
 
 覆盖的是**语义**而不是行数：
@@ -168,7 +168,7 @@ go test ./...        # 12 个测试，约 2 秒，全部离线
 > - 预算扣减用 **Redis Lua 脚本**保证"读-判-扣"原子性，避免并发超投；点击凭证在签发时冻结计费价（TTL 30 分钟），
 >   解决"改价导致历史账单漂移"；Kafka 手动提交 offset + 事件表主键幂等，重复消费不重复计数。
 > - 完整栈用 Docker Compose 编排（MySQL/Redis/Kafka + server/worker + 建 topic 的 init 容器），
->   `scripts/smoke.py` 做 12 步端到端回归；12 个测试覆盖计费口径、过滤原因、频控/预算边界与 gRPC 集成（bufconn）。
+>   `scripts/smoke.py` 做 12 步端到端回归；25 个测试覆盖计费口径、过滤原因、频控/预算边界与 gRPC 集成（bufconn）。
 
 ## 文档索引
 
@@ -177,7 +177,7 @@ go test ./...        # 12 个测试，约 2 秒，全部离线
 | 目的 | 看这份 | 内容 |
 | --- | --- | --- |
 | 搞清**业务怎么跑**（三种角色、钱怎么走完一圈） | 本 README 的「业务链路」 | 投放 → 计费 → 结算的一句话版 |
-| **逐个端点的处理流程**（调用链 + 业务判断 + 错误映射 + 副作用） | [`docs/endpoint-flows.md`](docs/endpoint-flows.md) | 9 个端点逐条；含 ClickToken 门票机制、delivery/click 各写哪些 Redis 键的规则表、数据流全景 |
+| **逐个端点的处理流程**（调用链 + 业务判断 + 错误映射 + 副作用） | [`docs/endpoint-flows.md`](docs/endpoint-flows.md) | 10 个业务端点逐条；含 ClickToken 门票机制、delivery/click 各写哪些 Redis 键的规则表、数据流全景 |
 | **应用层与接口层怎么分层** | [`docs/application-and-interfaces.md`](docs/application-and-interfaces.md) | `application/{delivery,pricing,report}` + `interfaces/*` 的函数、调用链、业务逻辑 |
 | **数据库表结构** | [`docs/database-schema.md`](docs/database-schema.md) | 3 张表的字段含义、索引取舍、Redis 键、外键/counts 的"故意没有" |
 | **设计模式与架构决策** | [`docs/patterns.md`](docs/patterns.md) | 15 节：问题 → 做法 → 代价 → 什么时候别用 → 面试怎么讲 |
