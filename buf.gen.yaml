@@ -1,0 +1,12 @@
+version: v2
+# 代码生成配置。用 buf 而不是裸 protoc：
+# buf 自带编译器（不需要额外装 protoc 二进制），并且能顺带做 lint 和兼容性检查。
+plugins:
+  - local: protoc-gen-go
+    out: api/gen
+    opt: paths=source_relative
+  - local: protoc-gen-go-grpc
+    out: api/gen
+    opt:
+      - paths=source_relative
+      - require_unimplemented_servers=false

@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>adx-lite 调用链总览</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin:0; padding:24px 32px 64px; font:15px/1.6 -apple-system,"Segoe UI",Roboto,"Helvetica Neue",sans-serif; background:#f8fafc; color:#0f172a; }
+  h1 { font-size:22px; margin:0 0 8px; }
+  h2 { font-size:17px; margin:36px 0 12px; padding-bottom:6px; border-bottom:1px solid #e2e8f0; }
+  .hint { color:#64748b; font-size:13px; }
+  .card { background:#fff; border:1px solid #e2e8f0; border-radius:10px; padding:16px; overflow:auto; }
+  .mermaid { min-width:100%; }
+  @media (prefers-color-scheme: dark) {
+    body { background:#0b1220; color:#e2e8f0; }
+    h2 { border-color:#1e293b; }
+    .card { background:#0f172a; border-color:#1e293b; }
+    .hint { color:#94a3b8; }
+  }
+</style>
+</head>
+<body>
+<h1>adx-lite 调用链总览</h1>
+<div class="hint">图表由源码静态分析生成（不含运行时信息）· 节点里第二行是 文件:行号 · 滚轮缩放 / 拖拽平移</div>
+<h2>1. 总览：入口 → 分层</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_cmd_server_build[&quot;main.build cmd/server/main.go:186&quot;]:::entry
+  n_adx_lite_cmd_server_closeAll[&quot;main.closeAll cmd/server/main.go:104&quot;]:::entry
+  n_adx_lite_cmd_worker_main[&quot;main.main cmd/worker/main.go:26&quot;]:::entry
+  n_adx_lite_cmd_server_main[&quot;main.main cmd/server/main.go:41&quot;]:::entry
+  n_adx_lite_cmd_server_productionDeps[&quot;main.productionDeps cmd/server/main.go:140&quot;]:::entry
+  n_adx_lite_internal_interfaces_http_router_New[&quot;router.New internal/interfaces/http/router/router.go:24&quot;]:::router
+  n_adx_lite_internal_interfaces_http_router__func_internal_interfaces_http_router_router_go_34_[&quot;router.func@router.go:34 internal/interfaces/http/router/router.go:34&quot;]:::router
+  n_adx_lite_internal_interfaces_http_account_Handler_Login[&quot;account.*Handler.Login internal/interfaces/http/account/handler.go:46&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd[&quot;ad.*Handler.CreateAd internal/interfaces/http/ad/handler.go:40&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd[&quot;ad.*Handler.GetAd internal/interfaces/http/ad/handler.go:77&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_Handler_ListAds[&quot;ad.*Handler.ListAds internal/interfaces/http/ad/handler.go:63&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus[&quot;ad.*Handler.SetAdStatus internal/interfaces/http/ad/handler.go:91&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_Descriptor[&quot;adxv1.*SelectAdRequest.Descriptor api/gen/adx/v1/delivery.pb.go:71&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetCity[&quot;adxv1.*SelectAdRequest.GetCity api/gen/adx/v1/delivery.pb.go:82&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetDevice[&quot;adxv1.*SelectAdRequest.GetDevice api/gen/adx/v1/delivery.pb.go:89&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetUserId[&quot;adxv1.*SelectAdRequest.GetUserId api/gen/adx/v1/delivery.pb.go:75&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_ProtoMessage[&quot;adxv1.*SelectAdRequest.ProtoMessage api/gen/adx/v1/delivery.pb.go:56&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_ProtoReflect[&quot;adxv1.*SelectAdRequest.ProtoReflect api/gen/adx/v1/delivery.pb.go:58&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_Reset[&quot;adxv1.*SelectAdRequest.Reset api/gen/adx/v1/delivery.pb.go:45&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_String[&quot;adxv1.*SelectAdRequest.String api/gen/adx/v1/delivery.pb.go:52&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_Descriptor[&quot;adxv1.*SelectAdResponse.Descriptor api/gen/adx/v1/delivery.pb.go:143&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetAdId[&quot;adxv1.*SelectAdResponse.GetAdId api/gen/adx/v1/delivery.pb.go:154&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetBidType[&quot;adxv1.*SelectAdResponse.GetBidType api/gen/adx/v1/delivery.pb.go:189&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetClickUrl[&quot;adxv1.*SelectAdResponse.GetClickUrl api/gen/adx/v1/delivery.pb.go:175&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetFilled[&quot;adxv1.*SelectAdResponse.GetFilled api/gen/adx/v1/delivery.pb.go:147&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetLandingUrl[&quot;adxv1.*SelectAdResponse.GetLandingUrl api/gen/adx/v1/delivery.pb.go:168&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetPriceFen[&quot;adxv1.*SelectAdResponse.GetPriceFen api/gen/adx/v1/delivery.pb.go:182&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetScore[&quot;adxv1.*SelectAdResponse.GetScore api/gen/adx/v1/delivery.pb.go:196&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetSkipped[&quot;adxv1.*SelectAdResponse.GetSkipped api/gen/adx/v1/delivery.pb.go:203&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_GetTitle[&quot;adxv1.*SelectAdResponse.GetTitle api/gen/adx/v1/delivery.pb.go:161&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_ProtoMessage[&quot;adxv1.*SelectAdResponse.ProtoMessage api/gen/adx/v1/delivery.pb.go:128&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_ProtoReflect[&quot;adxv1.*SelectAdResponse.ProtoReflect api/gen/adx/v1/delivery.pb.go:130&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_Reset[&quot;adxv1.*SelectAdResponse.Reset api/gen/adx/v1/delivery.pb.go:117&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_String[&quot;adxv1.*SelectAdResponse.String api/gen/adx/v1/delivery.pb.go:124&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_deliveryServiceClient_SelectAd[&quot;adxv1.*deliveryServiceClient.SelectAd api/gen/adx/v1/delivery_grpc.pb.go:55&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_NewDeliveryServiceClient[&quot;adxv1.NewDeliveryServiceClient api/gen/adx/v1/delivery_grpc.pb.go:51&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer[&quot;adxv1.RegisterDeliveryServiceServer api/gen/adx/v1/delivery_grpc.pb.go:98&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_UnimplementedDeliveryServiceServer_SelectAd[&quot;adxv1.UnimplementedDeliveryServiceServer.SelectAd api/gen/adx/v1/delivery_grpc.pb.go:86&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Click[&quot;delivery.*Handler.Click internal/interfaces/http/delivery/handler.go:90&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Select[&quot;delivery.*Handler.Select internal/interfaces/http/delivery/handler.go:46&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_WithClock[&quot;delivery.WithClock internal/interfaces/http/delivery/handler.go:38&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd[&quot;interfacesgrpc.*Server.SelectAd internal/interfaces/grpc/server.go:51&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_Listen[&quot;interfacesgrpc.Listen internal/interfaces/grpc/server.go:114&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_NewServer[&quot;interfacesgrpc.NewServer internal/interfaces/grpc/server.go:39&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance[&quot;interfacesgrpc.NewServerInstance internal/interfaces/grpc/server.go:107&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_WithClock[&quot;interfacesgrpc.WithClock internal/interfaces/grpc/server.go:34&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_report_Handler_Report[&quot;report.*Handler.Report internal/interfaces/http/report/handler.go:25&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_BadRequest[&quot;respond.BadRequest internal/interfaces/http/respond/respond.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_Failure[&quot;respond.Failure internal/interfaces/http/respond/respond.go:33&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_PathID[&quot;respond.PathID internal/interfaces/http/respond/respond.go:52&quot;]:::handler
+  n_adx_lite_internal_infra_middleware_AccountID[&quot;middleware.AccountID internal/infra/middleware/middleware.go:57&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_Auth[&quot;middleware.Auth internal/infra/middleware/middleware.go:39&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_CORS[&quot;middleware.CORS internal/infra/middleware/middleware.go:82&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_RequestLog[&quot;middleware.RequestLog internal/infra/middleware/middleware.go:70&quot;]:::middleware
+  n_adx_lite_internal_interfaces_http_account_New[&quot;account.New internal/interfaces/http/account/handler.go:22&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_New[&quot;ad.New internal/interfaces/http/ad/handler.go:21&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_newAdResponse[&quot;ad.newAdResponse internal/interfaces/http/ad/handler.go:26&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP[&quot;adxv1.file_adx_v1_delivery_proto_rawDescGZIP api/gen/adx/v1/delivery.pb.go:258&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_New[&quot;delivery.New internal/interfaces/http/delivery/handler.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_skippedOf[&quot;interfacesgrpc.skippedOf internal/interfaces/grpc/server.go:87&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_toSkipped[&quot;interfacesgrpc.toSkipped internal/interfaces/grpc/server.go:95&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_report_New[&quot;report.New internal/interfaces/http/report/handler.go:20&quot;]:::handler
+  n_adx_lite_internal_application_account_AuthService_ExpiresIn[&quot;appaccount.*AuthService.ExpiresIn internal/application/account/service.go:94&quot;]:::service
+  n_adx_lite_internal_application_account_AuthService_Login[&quot;appaccount.*AuthService.Login internal/application/account/service.go:66&quot;]:::service
+  n_adx_lite_internal_application_account_NewAuthService[&quot;appaccount.NewAuthService internal/application/account/service.go:27&quot;]:::service
+  n_adx_lite_internal_application_ad_AdService_Create[&quot;appad.*AdService.Create internal/application/ad/service.go:44&quot;]:::service
+  n_adx_lite_internal_application_ad_AdService_Get[&quot;appad.*AdService.Get internal/application/ad/service.go:69&quot;]:::service
+  n_adx_lite_internal_application_ad_AdService_List[&quot;appad.*AdService.List internal/application/ad/service.go:64&quot;]:::service
+  n_adx_lite_internal_application_ad_AdService_SetStatus[&quot;appad.*AdService.SetStatus internal/application/ad/service.go:86&quot;]:::service
+  n_adx_lite_internal_application_ad_NewAdService[&quot;appad.NewAdService internal/application/ad/service.go:20&quot;]:::service
+  n_adx_lite_internal_application_delivery_DeliveryService_Click[&quot;appdelivery.*DeliveryService.Click internal/application/delivery/delivery.go:182&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_DeliveryService_Select[&quot;appdelivery.*DeliveryService.Select internal/application/delivery/delivery.go:81&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_DefaultChain[&quot;appdelivery.DefaultChain internal/application/delivery/filter.go:142&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_NewDeliveryService[&quot;appdelivery.NewDeliveryService internal/application/delivery/delivery.go:40&quot;]:::strategy
+  n_adx_lite_internal_application_report_ReportService_ConsumeEvent[&quot;appreport.*ReportService.ConsumeEvent internal/application/report/service.go:80&quot;]:::service
+  n_adx_lite_internal_application_report_ReportService_Daily[&quot;appreport.*ReportService.Daily internal/application/report/service.go:40&quot;]:::service
+  n_adx_lite_internal_application_report_NewReportService[&quot;appreport.NewReportService internal/application/report/service.go:20&quot;]:::service
+  n_adx_lite_internal_infra_cache_New[&quot;cache.New internal/infra/cache/cache.go:29&quot;]:::cache
+  n_adx_lite_internal_infra_config_Load[&quot;config.Load internal/infra/config/config.go:38&quot;]:::config
+  n_adx_lite_internal_infra_mq_Consumer_Run[&quot;mq.*Consumer.Run internal/infra/mq/mq.go:104&quot;]:::mq
+  n_adx_lite_internal_infra_mq_NewConsumer[&quot;mq.NewConsumer internal/infra/mq/mq.go:83&quot;]:::mq
+  n_adx_lite_internal_infra_mq_NewKafka[&quot;mq.NewKafka internal/infra/mq/mq.go:34&quot;]:::mq
+  n_adx_lite_internal_infra_persistence_Open[&quot;persistence.Open internal/infra/persistence/mysql.go:26&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_Migrate[&quot;persistenceaccount.Migrate internal/infra/persistence/account/gorm.go:21&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_NewAccounts[&quot;persistenceaccount.NewAccounts internal/infra/persistence/account/gorm.go:18&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_Migrate[&quot;persistencead.Migrate internal/infra/persistence/ad/gorm.go:19&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_NewAds[&quot;persistencead.NewAds internal/infra/persistence/ad/gorm.go:16&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_event_Migrate[&quot;persistenceevent.Migrate internal/infra/persistence/event/gorm.go:21&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_event_NewEvents[&quot;persistenceevent.NewEvents internal/infra/persistence/event/gorm.go:18&quot;]:::repo
+  n_adx_lite_internal_application_WithFreqLimit[&quot;application.WithFreqLimit internal/application/options.go:51&quot;]:::other
+  n_adx_lite_internal_application_WithTokenTTL[&quot;application.WithTokenTTL internal/application/options.go:36&quot;]:::other
+  n_adx_lite_cmd_server_app_close[&quot;main.*app.close cmd/server/main.go:112&quot;]:::other
+  n_adx_lite_internal_application_delivery_Chain_Check[&quot;appdelivery.*Chain.Check internal/application/delivery/filter.go:111&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_NewChain[&quot;appdelivery.NewChain internal/application/delivery/filter.go:106&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_newID[&quot;appdelivery.newID internal/application/delivery/delivery.go:215&quot;]:::strategy
+  n_adx_lite_internal_application_pricing_NewPricing[&quot;pricing.NewPricing internal/application/pricing/pricing.go:64&quot;]:::strategy
+  n_adx_lite_internal_application_BudgetSpender_SpendBudget[&quot;application.BudgetSpender.SpendBudget internal/application/ports.go:26&quot;]:::port
+  n_adx_lite_internal_application_ClickStore_LoadClick[&quot;application.ClickStore.LoadClick internal/application/ports.go:32&quot;]:::port
+  n_adx_lite_internal_application_ClickStore_SaveClick[&quot;application.ClickStore.SaveClick internal/application/ports.go:31&quot;]:::port
+  n_adx_lite_internal_application_EventPublisher_Publish[&quot;application.EventPublisher.Publish internal/application/ports.go:44&quot;]:::port
+  n_adx_lite_internal_domain_account_Repository_FindByUsername[&quot;domainaccount.Repository.FindByUsername internal/domain/account/repository.go:8&quot;]:::port
+  n_adx_lite_internal_domain_ad_NewAd[&quot;domainad.NewAd internal/domain/ad/entity.go:61&quot;]:::domain
+  n_adx_lite_internal_domain_ad_Repository_Create[&quot;domainad.Repository.Create internal/domain/ad/repository.go:7&quot;]:::port
+  n_adx_lite_internal_domain_ad_Repository_FindByID[&quot;domainad.Repository.FindByID internal/domain/ad/repository.go:8&quot;]:::port
+  n_adx_lite_internal_domain_ad_Repository_ListByAdvertiser[&quot;domainad.Repository.ListByAdvertiser internal/domain/ad/repository.go:9&quot;]:::port
+  n_adx_lite_internal_domain_ad_Repository_ListRunning[&quot;domainad.Repository.ListRunning internal/domain/ad/repository.go:11&quot;]:::port
+  n_adx_lite_internal_domain_ad_Repository_UpdateStatus[&quot;domainad.Repository.UpdateStatus internal/domain/ad/repository.go:12&quot;]:::port
+  n_adx_lite_internal_domain_event_Repository_Insert[&quot;domainevent.Repository.Insert internal/domain/event/repository.go:11&quot;]:::port
+  n_adx_lite_internal_domain_event_Repository_Stats[&quot;domainevent.Repository.Stats internal/domain/event/repository.go:13&quot;]:::port
+  n_adx_lite_internal_infra_middleware_TokenParser_ParseToken[&quot;middleware.TokenParser.ParseToken internal/infra/middleware/middleware.go:32&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ClickPrice[&quot;pricing.Pricing.ClickPrice internal/application/pricing/pricing.go:24&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ECPM[&quot;pricing.Pricing.ECPM internal/application/pricing/pricing.go:20&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ImpressionPrice[&quot;pricing.Pricing.ImpressionPrice internal/application/pricing/pricing.go:22&quot;]:::port
+  n_adx_lite_internal_infra_config_Config_validate[&quot;config.*Config.validate internal/infra/config/config.go:63&quot;]:::config
+  n_adx_lite_internal_infra_config_env[&quot;config.env internal/infra/config/config.go:92&quot;]:::config
+  n_adx_lite_internal_infra_config_envDuration[&quot;config.envDuration internal/infra/config/config.go:108&quot;]:::config
+  n_adx_lite_internal_infra_config_envInt[&quot;config.envInt internal/infra/config/config.go:99&quot;]:::config
+  n_adx_lite_internal_infra_config_split[&quot;config.split internal/infra/config/config.go:117&quot;]:::config
+  n_adx_lite_internal_infra_mq_handleWithRetry[&quot;mq.handleWithRetry internal/infra/mq/mq.go:131&quot;]:::mq
+  n_adx_lite_internal_application_NewOptions[&quot;application.NewOptions internal/application/options.go:56&quot;]:::other
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_cmd_server_productionDeps
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithFreqLimit
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithTokenTTL
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_account_NewAuthService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_ad_NewAdService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_DefaultChain
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_NewDeliveryService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_report_NewReportService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_interfaces_http_router_New
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_application_report_NewReportService
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_application_report_ReportService_ConsumeEvent
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_config_Load
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_mq_Consumer_Run
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_mq_NewConsumer
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_Open
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_ad_NewAds
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_event_NewEvents
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_cmd_server_app_close
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_cmd_server_build
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_infra_config_Load
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_Listen
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_NewServer
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_NewServerInstance
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_cmd_server_closeAll
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_cache_New
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_mq_NewKafka
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_Open
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_NewAccounts
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_ad_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_ad_NewAds
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_event_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_event_NewEvents
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_Auth
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_CORS
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_RequestLog
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_account_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_ad_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_delivery_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_report_New
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_application_account_AuthService_ExpiresIn
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_application_account_AuthService_Login
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_application_ad_AdService_Create
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_application_ad_AdService_Get
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_respond_PathID
+  n_adx_lite_internal_interfaces_http_ad_Handler_ListAds --&gt; n_adx_lite_internal_application_ad_AdService_List
+  n_adx_lite_internal_interfaces_http_ad_Handler_ListAds --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_ListAds --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_ListAds --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_application_ad_AdService_SetStatus
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_SetAdStatus --&gt; n_adx_lite_internal_interfaces_http_respond_PathID
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_Descriptor --&gt; n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_Descriptor --&gt; n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Click --&gt; n_adx_lite_internal_application_delivery_DeliveryService_Click
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Click --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Select --&gt; n_adx_lite_internal_application_delivery_DeliveryService_Select
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Select --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_delivery_Handler_Select --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetCity
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetDevice
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetUserId
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_application_delivery_DeliveryService_Select
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_interfaces_grpc_skippedOf
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_interfaces_grpc_toSkipped
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance --&gt; n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer
+  n_adx_lite_internal_interfaces_http_report_Handler_Report --&gt; n_adx_lite_internal_application_report_ReportService_Daily
+  n_adx_lite_internal_interfaces_http_report_Handler_Report --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_report_Handler_Report --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_report_Handler_Report --&gt; n_adx_lite_internal_interfaces_http_respond_PathID
+  n_adx_lite_internal_interfaces_http_respond_PathID --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_infra_middleware_Auth --&gt; n_adx_lite_internal_infra_middleware_TokenParser_ParseToken
+  n_adx_lite_internal_application_account_AuthService_Login --&gt; n_adx_lite_internal_domain_account_Repository_FindByUsername
+  n_adx_lite_internal_application_account_NewAuthService --&gt; n_adx_lite_internal_application_NewOptions
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_application_pricing_NewPricing
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_domain_ad_NewAd
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_domain_ad_Repository_Create
+  n_adx_lite_internal_application_ad_AdService_Get --&gt; n_adx_lite_internal_domain_ad_Repository_FindByID
+  n_adx_lite_internal_application_ad_AdService_List --&gt; n_adx_lite_internal_domain_ad_Repository_ListByAdvertiser
+  n_adx_lite_internal_application_ad_AdService_SetStatus --&gt; n_adx_lite_internal_application_ad_AdService_Get
+  n_adx_lite_internal_application_ad_AdService_SetStatus --&gt; n_adx_lite_internal_domain_ad_Repository_UpdateStatus
+  n_adx_lite_internal_application_ad_NewAdService --&gt; n_adx_lite_internal_application_NewOptions
+  n_adx_lite_internal_application_delivery_DeliveryService_Click --&gt; n_adx_lite_internal_application_BudgetSpender_SpendBudget
+  n_adx_lite_internal_application_delivery_DeliveryService_Click --&gt; n_adx_lite_internal_application_ClickStore_LoadClick
+  n_adx_lite_internal_application_delivery_DeliveryService_Click --&gt; n_adx_lite_internal_application_EventPublisher_Publish
+  n_adx_lite_internal_application_delivery_DeliveryService_Click --&gt; n_adx_lite_internal_application_delivery_newID
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_BudgetSpender_SpendBudget
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_ClickStore_SaveClick
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_EventPublisher_Publish
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_delivery_Chain_Check
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_delivery_newID
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_NewPricing
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ClickPrice
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ECPM
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ImpressionPrice
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_domain_ad_Repository_ListRunning
+  n_adx_lite_internal_application_delivery_DefaultChain --&gt; n_adx_lite_internal_application_delivery_NewChain
+  n_adx_lite_internal_application_delivery_NewDeliveryService --&gt; n_adx_lite_internal_application_NewOptions
+  n_adx_lite_internal_application_report_ReportService_ConsumeEvent --&gt; n_adx_lite_internal_domain_event_Repository_Insert
+  n_adx_lite_internal_application_report_ReportService_Daily --&gt; n_adx_lite_internal_domain_ad_Repository_FindByID
+  n_adx_lite_internal_application_report_ReportService_Daily --&gt; n_adx_lite_internal_domain_event_Repository_Stats
+  n_adx_lite_internal_application_report_NewReportService --&gt; n_adx_lite_internal_application_NewOptions
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_Config_validate
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_env
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envDuration
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envInt
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_split
+  n_adx_lite_internal_infra_mq_Consumer_Run --&gt; n_adx_lite_internal_infra_mq_handleWithRetry
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>2. 入口：main.build</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_cmd_server_build[&quot;main.build cmd/server/main.go:186&quot;]:::entry
+  n_adx_lite_cmd_server_productionDeps[&quot;main.productionDeps cmd/server/main.go:140&quot;]:::entry
+  n_adx_lite_internal_interfaces_http_router_New[&quot;router.New internal/interfaces/http/router/router.go:24&quot;]:::router
+  n_adx_lite_internal_application_account_NewAuthService[&quot;appaccount.NewAuthService internal/application/account/service.go:27&quot;]:::service
+  n_adx_lite_internal_application_ad_NewAdService[&quot;appad.NewAdService internal/application/ad/service.go:20&quot;]:::service
+  n_adx_lite_internal_application_delivery_DefaultChain[&quot;appdelivery.DefaultChain internal/application/delivery/filter.go:142&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_NewDeliveryService[&quot;appdelivery.NewDeliveryService internal/application/delivery/delivery.go:40&quot;]:::strategy
+  n_adx_lite_internal_application_report_NewReportService[&quot;appreport.NewReportService internal/application/report/service.go:20&quot;]:::service
+  n_adx_lite_internal_application_WithFreqLimit[&quot;application.WithFreqLimit internal/application/options.go:51&quot;]:::other
+  n_adx_lite_internal_application_WithTokenTTL[&quot;application.WithTokenTTL internal/application/options.go:36&quot;]:::other
+  n_adx_lite_cmd_server_closeAll[&quot;main.closeAll cmd/server/main.go:104&quot;]:::entry
+  n_adx_lite_internal_infra_middleware_Auth[&quot;middleware.Auth internal/infra/middleware/middleware.go:39&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_CORS[&quot;middleware.CORS internal/infra/middleware/middleware.go:82&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_RequestLog[&quot;middleware.RequestLog internal/infra/middleware/middleware.go:70&quot;]:::middleware
+  n_adx_lite_internal_interfaces_http_account_New[&quot;account.New internal/interfaces/http/account/handler.go:22&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_New[&quot;ad.New internal/interfaces/http/ad/handler.go:21&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_New[&quot;delivery.New internal/interfaces/http/delivery/handler.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_report_New[&quot;report.New internal/interfaces/http/report/handler.go:20&quot;]:::handler
+  n_adx_lite_internal_application_delivery_NewChain[&quot;appdelivery.NewChain internal/application/delivery/filter.go:106&quot;]:::strategy
+  n_adx_lite_internal_infra_cache_New[&quot;cache.New internal/infra/cache/cache.go:29&quot;]:::cache
+  n_adx_lite_internal_infra_mq_NewKafka[&quot;mq.NewKafka internal/infra/mq/mq.go:34&quot;]:::mq
+  n_adx_lite_internal_infra_persistence_Open[&quot;persistence.Open internal/infra/persistence/mysql.go:26&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_Migrate[&quot;persistenceaccount.Migrate internal/infra/persistence/account/gorm.go:21&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_NewAccounts[&quot;persistenceaccount.NewAccounts internal/infra/persistence/account/gorm.go:18&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_Migrate[&quot;persistencead.Migrate internal/infra/persistence/ad/gorm.go:19&quot;]:::repo
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_cmd_server_productionDeps
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithFreqLimit
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithTokenTTL
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_account_NewAuthService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_ad_NewAdService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_DefaultChain
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_NewDeliveryService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_report_NewReportService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_interfaces_http_router_New
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_cmd_server_closeAll
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_cache_New
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_mq_NewKafka
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_Open
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_NewAccounts
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_ad_Migrate
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_Auth
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_CORS
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_RequestLog
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_account_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_ad_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_delivery_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_report_New
+  n_adx_lite_internal_application_delivery_DefaultChain --&gt; n_adx_lite_internal_application_delivery_NewChain
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>3. 入口：main.main</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_cmd_server_main[&quot;main.main cmd/server/main.go:41&quot;]:::entry
+  n_adx_lite_cmd_server_build[&quot;main.build cmd/server/main.go:186&quot;]:::entry
+  n_adx_lite_internal_interfaces_grpc_Listen[&quot;interfacesgrpc.Listen internal/interfaces/grpc/server.go:114&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_NewServer[&quot;interfacesgrpc.NewServer internal/interfaces/grpc/server.go:39&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance[&quot;interfacesgrpc.NewServerInstance internal/interfaces/grpc/server.go:107&quot;]:::handler
+  n_adx_lite_internal_infra_config_Load[&quot;config.Load internal/infra/config/config.go:38&quot;]:::config
+  n_adx_lite_cmd_server_app_close[&quot;main.*app.close cmd/server/main.go:112&quot;]:::other
+  n_adx_lite_cmd_server_productionDeps[&quot;main.productionDeps cmd/server/main.go:140&quot;]:::entry
+  n_adx_lite_internal_interfaces_http_router_New[&quot;router.New internal/interfaces/http/router/router.go:24&quot;]:::router
+  n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer[&quot;adxv1.RegisterDeliveryServiceServer api/gen/adx/v1/delivery_grpc.pb.go:98&quot;]:::handler
+  n_adx_lite_internal_application_account_NewAuthService[&quot;appaccount.NewAuthService internal/application/account/service.go:27&quot;]:::service
+  n_adx_lite_internal_application_ad_NewAdService[&quot;appad.NewAdService internal/application/ad/service.go:20&quot;]:::service
+  n_adx_lite_internal_application_delivery_DefaultChain[&quot;appdelivery.DefaultChain internal/application/delivery/filter.go:142&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_NewDeliveryService[&quot;appdelivery.NewDeliveryService internal/application/delivery/delivery.go:40&quot;]:::strategy
+  n_adx_lite_internal_application_report_NewReportService[&quot;appreport.NewReportService internal/application/report/service.go:20&quot;]:::service
+  n_adx_lite_internal_infra_config_Config_validate[&quot;config.*Config.validate internal/infra/config/config.go:63&quot;]:::config
+  n_adx_lite_internal_infra_config_env[&quot;config.env internal/infra/config/config.go:92&quot;]:::config
+  n_adx_lite_internal_infra_config_envDuration[&quot;config.envDuration internal/infra/config/config.go:108&quot;]:::config
+  n_adx_lite_internal_infra_config_envInt[&quot;config.envInt internal/infra/config/config.go:99&quot;]:::config
+  n_adx_lite_internal_infra_config_split[&quot;config.split internal/infra/config/config.go:117&quot;]:::config
+  n_adx_lite_internal_application_WithFreqLimit[&quot;application.WithFreqLimit internal/application/options.go:51&quot;]:::other
+  n_adx_lite_internal_application_WithTokenTTL[&quot;application.WithTokenTTL internal/application/options.go:36&quot;]:::other
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_cmd_server_app_close
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_cmd_server_build
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_infra_config_Load
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_Listen
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_NewServer
+  n_adx_lite_cmd_server_main --&gt; n_adx_lite_internal_interfaces_grpc_NewServerInstance
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_cmd_server_productionDeps
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithFreqLimit
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_WithTokenTTL
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_account_NewAuthService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_ad_NewAdService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_DefaultChain
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_delivery_NewDeliveryService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_application_report_NewReportService
+  n_adx_lite_cmd_server_build --&gt; n_adx_lite_internal_interfaces_http_router_New
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance --&gt; n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_Config_validate
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_env
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envDuration
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envInt
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_split
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>4. 入口：main.productionDeps</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_cmd_server_productionDeps[&quot;main.productionDeps cmd/server/main.go:140&quot;]:::entry
+  n_adx_lite_cmd_server_closeAll[&quot;main.closeAll cmd/server/main.go:104&quot;]:::entry
+  n_adx_lite_internal_infra_cache_New[&quot;cache.New internal/infra/cache/cache.go:29&quot;]:::cache
+  n_adx_lite_internal_infra_mq_NewKafka[&quot;mq.NewKafka internal/infra/mq/mq.go:34&quot;]:::mq
+  n_adx_lite_internal_infra_persistence_Open[&quot;persistence.Open internal/infra/persistence/mysql.go:26&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_Migrate[&quot;persistenceaccount.Migrate internal/infra/persistence/account/gorm.go:21&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_account_NewAccounts[&quot;persistenceaccount.NewAccounts internal/infra/persistence/account/gorm.go:18&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_Migrate[&quot;persistencead.Migrate internal/infra/persistence/ad/gorm.go:19&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_NewAds[&quot;persistencead.NewAds internal/infra/persistence/ad/gorm.go:16&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_event_Migrate[&quot;persistenceevent.Migrate internal/infra/persistence/event/gorm.go:21&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_event_NewEvents[&quot;persistenceevent.NewEvents internal/infra/persistence/event/gorm.go:18&quot;]:::repo
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_cmd_server_closeAll
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_cache_New
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_mq_NewKafka
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_Open
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_account_NewAccounts
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_ad_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_ad_NewAds
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_event_Migrate
+  n_adx_lite_cmd_server_productionDeps --&gt; n_adx_lite_internal_infra_persistence_event_NewEvents
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>5. 入口：main.main</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_cmd_worker_main[&quot;main.main cmd/worker/main.go:26&quot;]:::entry
+  n_adx_lite_internal_application_report_ReportService_ConsumeEvent[&quot;appreport.*ReportService.ConsumeEvent internal/application/report/service.go:80&quot;]:::service
+  n_adx_lite_internal_application_report_NewReportService[&quot;appreport.NewReportService internal/application/report/service.go:20&quot;]:::service
+  n_adx_lite_internal_infra_config_Load[&quot;config.Load internal/infra/config/config.go:38&quot;]:::config
+  n_adx_lite_internal_infra_mq_Consumer_Run[&quot;mq.*Consumer.Run internal/infra/mq/mq.go:104&quot;]:::mq
+  n_adx_lite_internal_infra_mq_NewConsumer[&quot;mq.NewConsumer internal/infra/mq/mq.go:83&quot;]:::mq
+  n_adx_lite_internal_infra_persistence_Open[&quot;persistence.Open internal/infra/persistence/mysql.go:26&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_ad_NewAds[&quot;persistencead.NewAds internal/infra/persistence/ad/gorm.go:16&quot;]:::repo
+  n_adx_lite_internal_infra_persistence_event_NewEvents[&quot;persistenceevent.NewEvents internal/infra/persistence/event/gorm.go:18&quot;]:::repo
+  n_adx_lite_internal_domain_event_Repository_Insert[&quot;domainevent.Repository.Insert internal/domain/event/repository.go:11&quot;]:::port
+  n_adx_lite_internal_infra_config_Config_validate[&quot;config.*Config.validate internal/infra/config/config.go:63&quot;]:::config
+  n_adx_lite_internal_infra_config_env[&quot;config.env internal/infra/config/config.go:92&quot;]:::config
+  n_adx_lite_internal_infra_config_envDuration[&quot;config.envDuration internal/infra/config/config.go:108&quot;]:::config
+  n_adx_lite_internal_infra_config_envInt[&quot;config.envInt internal/infra/config/config.go:99&quot;]:::config
+  n_adx_lite_internal_infra_config_split[&quot;config.split internal/infra/config/config.go:117&quot;]:::config
+  n_adx_lite_internal_infra_mq_handleWithRetry[&quot;mq.handleWithRetry internal/infra/mq/mq.go:131&quot;]:::mq
+  n_adx_lite_internal_application_NewOptions[&quot;application.NewOptions internal/application/options.go:56&quot;]:::other
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_application_report_NewReportService
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_application_report_ReportService_ConsumeEvent
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_config_Load
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_mq_Consumer_Run
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_mq_NewConsumer
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_Open
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_ad_NewAds
+  n_adx_lite_cmd_worker_main --&gt; n_adx_lite_internal_infra_persistence_event_NewEvents
+  n_adx_lite_internal_application_report_ReportService_ConsumeEvent --&gt; n_adx_lite_internal_domain_event_Repository_Insert
+  n_adx_lite_internal_application_report_NewReportService --&gt; n_adx_lite_internal_application_NewOptions
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_Config_validate
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_env
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envDuration
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_envInt
+  n_adx_lite_internal_infra_config_Load --&gt; n_adx_lite_internal_infra_config_split
+  n_adx_lite_internal_infra_mq_Consumer_Run --&gt; n_adx_lite_internal_infra_mq_handleWithRetry
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>6. 入口：router.New</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_http_router_New[&quot;router.New internal/interfaces/http/router/router.go:24&quot;]:::router
+  n_adx_lite_internal_infra_middleware_Auth[&quot;middleware.Auth internal/infra/middleware/middleware.go:39&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_CORS[&quot;middleware.CORS internal/infra/middleware/middleware.go:82&quot;]:::middleware
+  n_adx_lite_internal_infra_middleware_RequestLog[&quot;middleware.RequestLog internal/infra/middleware/middleware.go:70&quot;]:::middleware
+  n_adx_lite_internal_interfaces_http_account_New[&quot;account.New internal/interfaces/http/account/handler.go:22&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_ad_New[&quot;ad.New internal/interfaces/http/ad/handler.go:21&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_delivery_New[&quot;delivery.New internal/interfaces/http/delivery/handler.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_report_New[&quot;report.New internal/interfaces/http/report/handler.go:20&quot;]:::handler
+  n_adx_lite_internal_infra_middleware_TokenParser_ParseToken[&quot;middleware.TokenParser.ParseToken internal/infra/middleware/middleware.go:32&quot;]:::port
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_Auth
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_CORS
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_infra_middleware_RequestLog
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_account_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_ad_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_delivery_New
+  n_adx_lite_internal_interfaces_http_router_New --&gt; n_adx_lite_internal_interfaces_http_report_New
+  n_adx_lite_internal_infra_middleware_Auth --&gt; n_adx_lite_internal_infra_middleware_TokenParser_ParseToken
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>7. 入口：adxv1.*SelectAdRequest.Descriptor</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_Descriptor[&quot;adxv1.*SelectAdRequest.Descriptor api/gen/adx/v1/delivery.pb.go:71&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP[&quot;adxv1.file_adx_v1_delivery_proto_rawDescGZIP api/gen/adx/v1/delivery.pb.go:258&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_Descriptor --&gt; n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>8. 入口：adxv1.*SelectAdResponse.Descriptor</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_Descriptor[&quot;adxv1.*SelectAdResponse.Descriptor api/gen/adx/v1/delivery.pb.go:143&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP[&quot;adxv1.file_adx_v1_delivery_proto_rawDescGZIP api/gen/adx/v1/delivery.pb.go:258&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdResponse_Descriptor --&gt; n_adx_lite_api_gen_adx_v1_file_adx_v1_delivery_proto_rawDescGZIP
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>9. 入口：interfacesgrpc.*Server.SelectAd</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd[&quot;interfacesgrpc.*Server.SelectAd internal/interfaces/grpc/server.go:51&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetCity[&quot;adxv1.*SelectAdRequest.GetCity api/gen/adx/v1/delivery.pb.go:82&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetDevice[&quot;adxv1.*SelectAdRequest.GetDevice api/gen/adx/v1/delivery.pb.go:89&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetUserId[&quot;adxv1.*SelectAdRequest.GetUserId api/gen/adx/v1/delivery.pb.go:75&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_skippedOf[&quot;interfacesgrpc.skippedOf internal/interfaces/grpc/server.go:87&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_toSkipped[&quot;interfacesgrpc.toSkipped internal/interfaces/grpc/server.go:95&quot;]:::handler
+  n_adx_lite_internal_application_delivery_DeliveryService_Select[&quot;appdelivery.*DeliveryService.Select internal/application/delivery/delivery.go:81&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_Chain_Check[&quot;appdelivery.*Chain.Check internal/application/delivery/filter.go:111&quot;]:::strategy
+  n_adx_lite_internal_application_delivery_newID[&quot;appdelivery.newID internal/application/delivery/delivery.go:215&quot;]:::strategy
+  n_adx_lite_internal_application_pricing_NewPricing[&quot;pricing.NewPricing internal/application/pricing/pricing.go:64&quot;]:::strategy
+  n_adx_lite_internal_application_BudgetSpender_SpendBudget[&quot;application.BudgetSpender.SpendBudget internal/application/ports.go:26&quot;]:::port
+  n_adx_lite_internal_application_ClickStore_SaveClick[&quot;application.ClickStore.SaveClick internal/application/ports.go:31&quot;]:::port
+  n_adx_lite_internal_application_EventPublisher_Publish[&quot;application.EventPublisher.Publish internal/application/ports.go:44&quot;]:::port
+  n_adx_lite_internal_domain_ad_Repository_ListRunning[&quot;domainad.Repository.ListRunning internal/domain/ad/repository.go:11&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ClickPrice[&quot;pricing.Pricing.ClickPrice internal/application/pricing/pricing.go:24&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ECPM[&quot;pricing.Pricing.ECPM internal/application/pricing/pricing.go:20&quot;]:::port
+  n_adx_lite_internal_application_pricing_Pricing_ImpressionPrice[&quot;pricing.Pricing.ImpressionPrice internal/application/pricing/pricing.go:22&quot;]:::port
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetCity
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetDevice
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_api_gen_adx_v1_SelectAdRequest_GetUserId
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_application_delivery_DeliveryService_Select
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_interfaces_grpc_skippedOf
+  n_adx_lite_internal_interfaces_grpc_Server_SelectAd --&gt; n_adx_lite_internal_interfaces_grpc_toSkipped
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_BudgetSpender_SpendBudget
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_ClickStore_SaveClick
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_EventPublisher_Publish
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_delivery_Chain_Check
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_delivery_newID
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_NewPricing
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ClickPrice
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ECPM
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_application_pricing_Pricing_ImpressionPrice
+  n_adx_lite_internal_application_delivery_DeliveryService_Select --&gt; n_adx_lite_internal_domain_ad_Repository_ListRunning
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>10. 入口：interfacesgrpc.NewServerInstance</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance[&quot;interfacesgrpc.NewServerInstance internal/interfaces/grpc/server.go:107&quot;]:::handler
+  n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer[&quot;adxv1.RegisterDeliveryServiceServer api/gen/adx/v1/delivery_grpc.pb.go:98&quot;]:::handler
+  n_adx_lite_internal_interfaces_grpc_NewServerInstance --&gt; n_adx_lite_api_gen_adx_v1_RegisterDeliveryServiceServer
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>11. 入口：account.*Handler.Login</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_http_account_Handler_Login[&quot;account.*Handler.Login internal/interfaces/http/account/handler.go:46&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_BadRequest[&quot;respond.BadRequest internal/interfaces/http/respond/respond.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_Failure[&quot;respond.Failure internal/interfaces/http/respond/respond.go:33&quot;]:::handler
+  n_adx_lite_internal_application_account_AuthService_ExpiresIn[&quot;appaccount.*AuthService.ExpiresIn internal/application/account/service.go:94&quot;]:::service
+  n_adx_lite_internal_application_account_AuthService_Login[&quot;appaccount.*AuthService.Login internal/application/account/service.go:66&quot;]:::service
+  n_adx_lite_internal_domain_account_Repository_FindByUsername[&quot;domainaccount.Repository.FindByUsername internal/domain/account/repository.go:8&quot;]:::port
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_application_account_AuthService_ExpiresIn
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_application_account_AuthService_Login
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_account_Handler_Login --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_application_account_AuthService_Login --&gt; n_adx_lite_internal_domain_account_Repository_FindByUsername
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>12. 入口：ad.*Handler.CreateAd</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd[&quot;ad.*Handler.CreateAd internal/interfaces/http/ad/handler.go:40&quot;]:::handler
+  n_adx_lite_internal_infra_middleware_AccountID[&quot;middleware.AccountID internal/infra/middleware/middleware.go:57&quot;]:::middleware
+  n_adx_lite_internal_interfaces_http_ad_newAdResponse[&quot;ad.newAdResponse internal/interfaces/http/ad/handler.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_BadRequest[&quot;respond.BadRequest internal/interfaces/http/respond/respond.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_Failure[&quot;respond.Failure internal/interfaces/http/respond/respond.go:33&quot;]:::handler
+  n_adx_lite_internal_application_ad_AdService_Create[&quot;appad.*AdService.Create internal/application/ad/service.go:44&quot;]:::service
+  n_adx_lite_internal_application_pricing_NewPricing[&quot;pricing.NewPricing internal/application/pricing/pricing.go:64&quot;]:::strategy
+  n_adx_lite_internal_domain_ad_NewAd[&quot;domainad.NewAd internal/domain/ad/entity.go:61&quot;]:::domain
+  n_adx_lite_internal_domain_ad_Repository_Create[&quot;domainad.Repository.Create internal/domain/ad/repository.go:7&quot;]:::port
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_application_ad_AdService_Create
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_interfaces_http_ad_Handler_CreateAd --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_application_pricing_NewPricing
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_domain_ad_NewAd
+  n_adx_lite_internal_application_ad_AdService_Create --&gt; n_adx_lite_internal_domain_ad_Repository_Create
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>13. 入口：ad.*Handler.GetAd</h2>
+<div class="card">
+<pre class="mermaid">
+flowchart TD
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd[&quot;ad.*Handler.GetAd internal/interfaces/http/ad/handler.go:77&quot;]:::handler
+  n_adx_lite_internal_infra_middleware_AccountID[&quot;middleware.AccountID internal/infra/middleware/middleware.go:57&quot;]:::middleware
+  n_adx_lite_internal_interfaces_http_ad_newAdResponse[&quot;ad.newAdResponse internal/interfaces/http/ad/handler.go:26&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_Failure[&quot;respond.Failure internal/interfaces/http/respond/respond.go:33&quot;]:::handler
+  n_adx_lite_internal_interfaces_http_respond_PathID[&quot;respond.PathID internal/interfaces/http/respond/respond.go:52&quot;]:::handler
+  n_adx_lite_internal_application_ad_AdService_Get[&quot;appad.*AdService.Get internal/application/ad/service.go:69&quot;]:::service
+  n_adx_lite_internal_interfaces_http_respond_BadRequest[&quot;respond.BadRequest internal/interfaces/http/respond/respond.go:26&quot;]:::handler
+  n_adx_lite_internal_domain_ad_Repository_FindByID[&quot;domainad.Repository.FindByID internal/domain/ad/repository.go:8&quot;]:::port
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_application_ad_AdService_Get
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_infra_middleware_AccountID
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_ad_newAdResponse
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_respond_Failure
+  n_adx_lite_internal_interfaces_http_ad_Handler_GetAd --&gt; n_adx_lite_internal_interfaces_http_respond_PathID
+  n_adx_lite_internal_interfaces_http_respond_PathID --&gt; n_adx_lite_internal_interfaces_http_respond_BadRequest
+  n_adx_lite_internal_application_ad_AdService_Get --&gt; n_adx_lite_internal_domain_ad_Repository_FindByID
+  classDef entry fill:#1f2937,stroke:#111827,color:#f9fafb,stroke-width:2px
+  classDef router fill:#0e7490,stroke:#155e75,color:#ecfeff
+  classDef middleware fill:#0e7490,stroke:#155e75,color:#ecfeff,stroke-dasharray:3 3
+  classDef handler fill:#2563eb,stroke:#1d4ed8,color:#eff6ff,stroke-width:2px
+  classDef service fill:#7c3aed,stroke:#6d28d9,color:#f5f3ff,stroke-width:2px
+  classDef strategy fill:#a855f7,stroke:#9333ea,color:#faf5ff
+  classDef domain fill:#059669,stroke:#047857,color:#ecfdf5
+  classDef port fill:#10b981,stroke:#047857,color:#ecfdf5,stroke-dasharray:4 2
+  classDef repo fill:#d97706,stroke:#b45309,color:#fffbeb
+  classDef cache fill:#dc2626,stroke:#b91c1c,color:#fef2f2
+  classDef mq fill:#ea580c,stroke:#c2410c,color:#fff7ed
+  classDef config fill:#64748b,stroke:#475569,color:#f8fafc
+  classDef testkit fill:#94a3b8,stroke:#64748b,color:#0f172a
+  classDef test fill:#cbd5e1,stroke:#94a3b8,color:#0f172a
+  classDef other fill:#e5e7eb,stroke:#9ca3af,color:#111827
+
+</pre>
+</div>
+<h2>14. 时序：interfacesgrpc.*Server.SelectAd</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L3 as 接口层
+  participant L4b as 策略/责任链
+  participant L5p as 端口
+  participant L6r as 持久化
+  participant L6c as 缓存
+  participant L7t as 测试替身
+  L3-&gt;&gt;L4b: appdelivery.*DeliveryService.Select
+  L4b-&gt;&gt;L5p: appdelivery.Filter.Check
+  L4b-&gt;&gt;L5p: appdelivery.Filter.Name
+  L4b-&gt;&gt;L5p: application.BudgetSpender.SpendBudget
+  L5p-&gt;&gt;L6c: cache.*Client.SpendBudget
+  L5p-&gt;&gt;L7t: testkit.*Cache.SpendBudget
+  L4b-&gt;&gt;L5p: application.ClickStore.SaveClick
+  L5p-&gt;&gt;L6c: cache.*Client.SaveClick
+  L4b-&gt;&gt;L5p: application.EventPublisher.Publish
+  L4b-&gt;&gt;L5p: pricing.Pricing.ClickPrice
+  L4b-&gt;&gt;L5p: pricing.Pricing.ECPM
+  L4b-&gt;&gt;L5p: pricing.Pricing.ImpressionPrice
+  L4b-&gt;&gt;L5p: domainad.Repository.ListRunning
+  L5p-&gt;&gt;L6r: persistencead.*Ads.ListRunning
+
+</pre>
+</div>
+<h2>15. 时序：account.*Handler.Login</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L3 as 接口层
+  participant L4a as 应用层
+  participant L5p as 端口
+  participant L6r as 持久化
+  L3-&gt;&gt;L4a: appaccount.*AuthService.ExpiresIn
+  L3-&gt;&gt;L4a: appaccount.*AuthService.Login
+  L4a-&gt;&gt;L5p: domainaccount.Repository.FindByUsername
+  L5p-&gt;&gt;L6r: persistenceaccount.*Accounts.FindByUsername
+
+</pre>
+</div>
+<h2>16. 时序：ad.*Handler.CreateAd</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L2 as 中间件
+  participant L3 as 接口层
+  participant L4a as 应用层
+  participant L4b as 策略/责任链
+  participant L5 as 领域层
+  participant L5p as 端口
+  participant L6r as 持久化
+  L3-&gt;&gt;L2: middleware.AccountID
+  L3-&gt;&gt;L4a: appad.*AdService.Create
+  L4a-&gt;&gt;L4b: pricing.NewPricing
+  L4a-&gt;&gt;L5: domainad.NewAd
+  L4a-&gt;&gt;L5p: domainad.Repository.Create
+  L5p-&gt;&gt;L6r: persistencead.*Ads.Create
+
+</pre>
+</div>
+<h2>17. 时序：ad.*Handler.GetAd</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L2 as 中间件
+  participant L3 as 接口层
+  participant L4a as 应用层
+  participant L5p as 端口
+  participant L6r as 持久化
+  L3-&gt;&gt;L2: middleware.AccountID
+  L3-&gt;&gt;L4a: appad.*AdService.Get
+  L4a-&gt;&gt;L5p: domainad.Repository.FindByID
+  L5p-&gt;&gt;L6r: persistencead.*Ads.FindByID
+
+</pre>
+</div>
+<h2>18. 时序：ad.*Handler.ListAds</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L2 as 中间件
+  participant L3 as 接口层
+  participant L4a as 应用层
+  participant L5p as 端口
+  participant L6r as 持久化
+  L3-&gt;&gt;L2: middleware.AccountID
+  L3-&gt;&gt;L4a: appad.*AdService.List
+  L4a-&gt;&gt;L5p: domainad.Repository.ListByAdvertiser
+  L5p-&gt;&gt;L6r: persistencead.*Ads.ListByAdvertiser
+
+</pre>
+</div>
+<h2>19. 时序：ad.*Handler.SetAdStatus</h2>
+<div class="card">
+<pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant L2 as 中间件
+  participant L3 as 接口层
+  participant L4a as 应用层
+  participant L5p as 端口
+  participant L6r as 持久化
+  L3-&gt;&gt;L2: middleware.AccountID
+  L3-&gt;&gt;L4a: appad.*AdService.SetStatus
+  L4a-&gt;&gt;L5p: domainad.Repository.FindByID
+  L4a-&gt;&gt;L5p: domainad.Repository.UpdateStatus
+  L5p-&gt;&gt;L6r: persistencead.*Ads.UpdateStatus
+
+</pre>
+</div>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({
+  startOnLoad: true,
+  securityLevel: "loose",
+  theme: matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "default",
+  flowchart: { htmlLabels: true, useMaxWidth: false, curve: "basis" }
+});
+</script>
+</body>
+</html>

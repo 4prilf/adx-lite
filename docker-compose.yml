@@ -1,0 +1,132 @@
+# adx-lite 本地一键环境：MySQL + Redis + Kafka + server + worker
+#
+# 起：docker compose up -d --build
+# 验：curl -s localhost:8080/health
+# 关：docker compose down -v
+services:
+  mysql:
+    image: mysql:8.0
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: adx
+      MYSQL_USER: adx
+      MYSQL_PASSWORD: adx
+    # 不发布宿主机端口：server/worker 通过服务名 mysql:3306 访问，
+    # 而本机 3306/3307 已经有 MySQL 占着。要连进去用 docker compose exec mysql mysql -uadx -padx adx
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      # 依赖健康检查而不是 sleep：容器"起来了"和"能接受连接"是两件事。
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-padx"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    # 同理不发布端口：用 docker compose exec redis redis-cli 访问。
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.8.0
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 3
+    # 不发布端口：只有 worker 需要连，走 kafka:9092。
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 20
+
+  # 一次性任务：把业务 topic 建出来再启动消费者。
+  #
+  # 为什么需要它：消费者如果在 topic 还不存在时就 JoinGroup，会拿到 0 个分区分配，
+  # 而且（kafka-go 这一版）不会因为 topic 事后出现而自动 rejoin —— 表现就是
+  # "服务都起来了、事件也进 Kafka 了，但一直不落库"。用初始化容器把顺序固定下来。
+  kafka-init:
+    image: apache/kafka:3.8.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092           --create --if-not-exists --topic adx.events           --partitions 3 --replication-factor 1
+    restart: "no"
+
+  server:
+    build: .
+    environment:
+      HTTP_ADDR: ":8080"
+      GRPC_ADDR: ":9090"
+      MYSQL_DSN: "adx:adx@tcp(mysql:3306)/adx?charset=utf8mb4&parseTime=True&loc=Local"
+      REDIS_ADDR: "redis:6379"
+      KAFKA_BROKERS: "kafka:9092"
+      KAFKA_TOPIC: "adx.events"
+      # 生产必须换成真正的随机密钥；少于 16 字符会被启动校验直接拒绝。
+      JWT_SECRET: "compose-dev-secret-please-change"
+      JWT_TTL: "2h"
+      BURST_LIMIT: "3"
+      # 媒体侧调用 gRPC 投放入口（:9090）所需的预共享凭证。
+      # 留空 = 不校验（启动日志会告警）；少于 16 字符会被启动校验拒绝。
+      # 调用方需在 metadata 里带：x-adx-key: compose-dev-grpc-key-please-change
+      GRPC_API_KEY: "compose-dev-grpc-key-please-change"
+    ports:
+      - "8080:8080"
+      # 投放入口只绑回环：本地演示够用，又不会在局域网内被随意刷（每次 CPM 曝光都会扣预算）。
+      # 真要把流量放进来，应该是内网 + 媒体签名/mTLS，而不是直接把端口暴露出去。
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  worker:
+    build: .
+    entrypoint: ["/app/worker"]
+    environment:
+      MYSQL_DSN: "adx:adx@tcp(mysql:3306)/adx?charset=utf8mb4&parseTime=True&loc=Local"
+      REDIS_ADDR: "redis:6379"
+      KAFKA_BROKERS: "kafka:9092"
+      KAFKA_TOPIC: "adx.events"
+      KAFKA_GROUP_ID: "adx-worker"
+      JWT_SECRET: "compose-dev-secret-please-change"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+      server:
+        condition: service_started
+
+volumes:
+  mysql-data:
+  redis-data:

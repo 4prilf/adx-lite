@@ -1,0 +1,16 @@
+bin/
+*.exe
+*.test
+*.out
+.env
+.env.local
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 开发期的临时程序/目录（例如临时的 gRPC 客户端），用完就删，别进版本库
+tmp-*/
+
+# buf 的本地缓存
+.buf-cache/
