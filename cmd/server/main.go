@@ -147,7 +147,9 @@ type deps struct {
 	clicks    application.ClickStore
 	limiter   application.FrequencyLimiter
 	publisher mq.Publisher
-	closers   []func() error
+	// revoker 是 JWT 吊销名单（退出登录用）。
+	revoker application.TokenRevoker
+	closers []func() error
 }
 
 // productionDeps 装配 MySQL + Redis + Kafka。
@@ -187,6 +189,7 @@ func productionDeps(ctx context.Context, cfg *config.Config) (*deps, error) {
 	}
 	d.closers = append(d.closers, redisClient.Close)
 	d.budget, d.spender, d.deduper, d.clicks, d.limiter = redisClient, redisClient, redisClient, redisClient, redisClient
+	d.revoker = redisClient
 
 	producer := mq.NewKafka(cfg.KafkaBrokers, cfg.KafkaTopic)
 	d.closers = append(d.closers, producer.Close)
@@ -206,7 +209,9 @@ func build(ctx context.Context, cfg *config.Config) (*app, error) {
 		return nil, err
 	}
 
-	auth := appaccount.NewAuthService(d.accounts, cfg.JWTSecret, application.WithTokenTTL(cfg.JWTTTL))
+	// revoker 用同一份 Redis：JWT 的吊销名单本身也是"短生命周期数据"，
+	// 没必要为它引入第二个存储。
+	auth := appaccount.NewAuthService(d.accounts, d.revoker, cfg.JWTSecret, application.WithTokenTTL(cfg.JWTTTL))
 	adService := appad.NewAdService(d.ads)
 	chain := appdelivery.DefaultChain(d.budget, d.limiter, cfg.BurstLimit)
 	delivery := appdelivery.NewDeliveryService(d.ads, chain, d.spender, d.deduper, d.clicks, d.publisher,

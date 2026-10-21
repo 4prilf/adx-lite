@@ -193,9 +193,38 @@ func (c *Client) AllowImpression(ctx context.Context, userID int64, adID int64, 
 	return count <= int64(limit), nil
 }
 
+// Revoke 把某个 JWT 的 jti 加入吊销名单（退出登录）。
+//
+// TTL 由调用方给（= 该令牌的剩余有效期），这样名单里只会保留"还有用"的条目：
+// 令牌过期后天然无效，名单条目也随之消失，不会无限增长。
+func (c *Client) Revoke(ctx context.Context, tokenID string, ttl time.Duration) error {
+	if tokenID == "" || ttl <= 0 {
+		return nil
+	}
+	return c.rdb.Set(ctx, revocationKey(tokenID), "1", ttl).Err()
+}
+
+// IsRevoked 判断某个 jti 是否在吊销名单里。
+//
+// 用 EXISTS 而不是 GET：只需要"在不在"，不需要值；而且 EXISTS 的语义
+// 自动包含"已过期 = 不在"，不用自己判断 TTL。
+func (c *Client) IsRevoked(ctx context.Context, tokenID string) (bool, error) {
+	if tokenID == "" {
+		return false, nil
+	}
+	count, err := c.rdb.Exists(ctx, revocationKey(tokenID)).Result()
+	if err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func budgetKey(adID int64, date string) string {
 	return fmt.Sprintf("adx:budget:%d:%s", adID, date)
 }
+
+// revocationKey 是 JWT 吊销名单的键：只存"已吊销"的令牌，正常情况几乎为空。
+func revocationKey(tokenID string) string { return "adx:jwt-revoked:" + tokenID }
 
 func clickKey(clickID string) string { return "adx:click:" + clickID }
 

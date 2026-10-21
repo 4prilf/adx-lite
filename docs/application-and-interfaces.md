@@ -117,6 +117,93 @@ switch bidType:
 **`DefaultChain`：顺序即成本顺序**——两个纯内存判断在前，两次 Redis 操作在后；
 `budget` 在 `frequency` 之前，因为预算已耗尽就不必再消耗频控计数。
 
+#### 3.1.1 filter 在哪被调用：`Select` 里的唯一调用点
+
+**全项目只有一处**调用 `Chain.Check`（生产代码）：[delivery.go:103](../internal/application/delivery/delivery.go#L103)。
+
+```go
+func (s *DeliveryService) Select(ctx context.Context, req Request) (*SelectResult, error) {   // L88
+	candidates, err := s.ads.ListRunning(ctx, s.recall)     // L89  ← ① SQL 召回（候选列表）
+
+	skipped := make(map[string]int, 4)
+	ranked := make([]candidate, 0, len(candidates))
+
+	for _, ad := range candidates {                          // L102 ← 逐条候选
+		if ok, reason := s.chain.Check(ctx, ad, req); !ok {  // L103 ← ★ filter 在这里被调用
+			skipped[reason]++                                // L104    记下"为什么被拦"
+			continue                                         // L105    换下一条
+		}
+		pricing, err := pricing.NewPricing(ad.BidType)       // L107    只有通过的才进入算分
+		if err != nil {
+			skipped["不支持的计费方式"]++
+			continue
+		}
+		ranked = append(ranked, candidate{ad: ad, pricing: pricing, score: pricing.ECPM(ad, defaultPCTR)})  // L112
+	}
+
+	sort.Slice(ranked, ...)                                  // L116 ← 按 eCPM 倒序
+	// 之后才进入"落地循环"：扣预算 → 发票据 → 发事件
+```
+
+**"谁选出最终投哪一条"要分成三段看**——这是最容易误解的地方：
+
+| 环节 | 职责 | 代码 |
+| --- | --- | --- |
+| **责任链（filter）** | **淘汰**不合格候选，并给出原因 | `delivery.go:103` |
+| **eCPM 排序** | 把剩下的候选**排出优先级** | `delivery.go:116` |
+| **落地循环** | 按优先级**逐条尝试**，第一条成功即胜出（"补位"也在这里） | `delivery.go` 落地循环 |
+
+所以 **filter 通过 ≠ 一定被投出**：它只是"有资格参与竞价"，最终是否胜出取决于 eCPM 排名与预算是否够。
+
+**为什么不让 filter 直接选出最优的**：
+
+- filter 不该知道计费方式——排序要算 eCPM，而 eCPM 依赖 `Pricing`（CPC 还要乘 pCTR 折算），那是策略层的知识；
+- filter 无法处理"落地失败"——最高分的候选可能因**预算并发耗尽**而落地失败，需要补位到下一条，这属于落地循环。
+
+**时序上的关键性质**：过滤发生在**扣钱之前**（②在⑤之前）。被 filter 拦下的候选
+**一分钱都不会花**——不扣预算、不发票据、不发事件。
+
+#### 3.1.2 调用次数与"顺序即成本"的量化收益
+
+```go
+for _, ad := range candidates {   // N 条候选 → chain.Check 被调用 N 次
+	s.chain.Check(ctx, ad, req)
+}
+```
+
+| 候选数 | `chain.Check` 次数 | 最多 Redis 次数（每条 2 次） |
+| --- | --- | --- |
+| 10 条 | 10 | 20 |
+| 200 条（召回上限） | 200 | 400 |
+
+**这就是 `DefaultChain` 顺序重要的原因**：被 `status` / `city` 拦下的候选**一次 Redis 都不会走**。
+
+> 具体例子：召回 200 条，其中 180 条因地域不匹配被 `cityFilter` 拦下 →
+> 实际 Redis 调用是 20 条 × 2 = **40 次**，而不是 200 × 2 = 400 次。
+> 省下的是 360 次网络往返——`docs/patterns.md` 里"顺序即成本顺序"这句话的量化依据。
+
+#### 3.1.3 怎么加一个新过滤器（责任链的核心卖点）
+
+```go
+// ① filter.go 里新增实现（约 10 行）
+type deviceFilter struct{ devices []string }
+func (deviceFilter) Name() string { return "device" }
+func (f deviceFilter) Check(_ context.Context, ad *domainad.Ad, req Request) (bool, string) {
+	if len(f.devices) > 0 && !slices.Contains(f.devices, req.Device) {
+		return false, "设备不匹配"
+	}
+	return true, ""
+}
+
+// ② 加导出的构造器
+func NewDeviceFilter(devices []string) Filter { return deviceFilter{devices: devices} }
+
+// ③ 插进 DefaultChain（放在 city 之后、Redis 之前，保持成本顺序）
+```
+
+**`delivery.go`、HTTP/gRPC handler、测试都不需要改**——新条件自动生效，
+且 `skipped` 里会自动出现 `"device: 设备不匹配"` 这个可读原因。
+
 ### 3.2 `delivery.go`：`DeliveryService`
 
 **构造**：`NewDeliveryService(ads, chain, budget, clicks, publisher, options...)`
@@ -452,6 +539,154 @@ grpcServer := interfacesgrpc.NewServerInstance(
 都不泄露内部信息），并且**这一次调用仍然留下访问日志**（否则线上只会看到一个"没有日志的失败请求"）。
 `interceptor_test.go` 用 bufconn + 一个"一定会 panic"的假 service 钉住了这三件事，
 另有 `TestAPIKeyInterceptor` 覆盖"没带/带错/带对 key"三条路径。
+
+### 5.6 JWT 的鉴权模型：验签 ≠ 查表
+
+这是最容易被误解的一点——很多人默认"登录态一定存在 Redis 里"。
+**本项目的 JWT 完全无状态：服务端不存 token，只保管签名密钥。**
+
+#### 5.6.1 存在哪：客户端
+
+本项目没有前端代码，所以"存哪"由调用方决定（浏览器 `localStorage`/`cookie`、移动端 keychain、
+或只在内存）。服务端只做两件事：**签发**与**验签**。
+
+三处证据（可在运行中的栈上用 `docker compose exec` 复现）：
+
+| 检查 | 结果 |
+| --- | --- |
+| Redis 的键 | 只有 `adx:budget` / `adx:freq` / `adx:click` / `adx:clk-dedupe`——**0 个与 token 相关** |
+| `accounts` 表字段 | `id, username, password_hash, balance_fen, created_at`——**没有 token 列** |
+| `AuthService` 依赖 | 只有 `accounts Repository` + 密钥 + TTL + 时钟——**没有 Redis** |
+
+#### 5.6.2 一个真实 token 的解剖
+
+```
+长度 165 字符，三段：36 / 84 / 43
+```
+
+| 段 | 解码后 | 说明 |
+| --- | --- | --- |
+| 1 header | `{"alg":"HS256","typ":"JWT"}` | 明文 |
+| 2 payload | `{"iss":"adx-lite","sub":"33","exp":1792558491,"iat":1792551291}` | **明文** |
+| 3 signature | `xKJZUlxnntrhPBzY...`（43 字符原始字节） | 不可读 |
+
+**payload 是明文的**：`base64url` 只是编码，不是加密。谁拿到 token 都能看到 `sub=33`（账户 ID）。
+这就是为什么 JWT 里**不能放敏感信息**——本项目只放账户 ID，所以没问题。
+
+#### 5.6.3 鉴权怎么做：重算签名
+
+```
+服务端收到 token：
+  ① 按 "." 切成三段：header.payload.signature
+  ② 用配置里的 secret 重算：
+
+       期望签名 = BASE64URL( HMAC-SHA256(secret, header + "." + payload) )
+
+  ③ 常量时间比对"期望签名"与"第 3 段"
+       一致 → payload 没被改过，且确实由持有 secret 者签发 → 放行
+       不一致 → 401
+  ④ 校验 payload 里的 exp（是否过期）
+```
+
+**关键**：服务端是"**拿自己算出来的签名**"去比"token 里的签名"，而**不是**"拿 token 去和存的一份对账"。
+所以没有存储也能判定真假——类比：**钞票靠水印验真，不靠每张钞票的登记簿**。
+
+#### 5.6.4 三个实验（在真实栈上验证过）
+
+| 实验 | 操作 | 结果 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 用原 token 请求 `GET /api/v1/ads` | `200` | 正常通过 |
+| 2 | 把 payload 的 `sub` 从 `33` 改成 `34`，**签名不动** | **`401`** | 重算的签名对不上 → 证明是"重算"而非"查表" |
+| 3 | 用**真实 secret** 重新签一个 `sub=34` 的 token | **`200`** | 服务端认不出这是伪造的——**它没有任何记录可比对** |
+
+**实验 3 的结论最重要**：
+
+> **`JWT_SECRET` 就是全部安全性。** 谁拿到密钥，谁就能签发任意身份（任意 `sub`、任意 `exp`）。
+> 所以密钥必须保密（≥16 字符只是启动校验的底线，生产应 32+ 随机字节）、必须能轮换、
+> 绝不能进代码库（本项目用环境变量，`.env` 已在 `.gitignore` 里，compose 里的是开发占位值）。
+
+#### 5.6.5 与传统 Session 的对比
+
+| | **JWT（本项目）** | 传统 Session |
+| --- | --- | --- |
+| 服务端存什么 | **什么都不存**（只有密钥） | session 数据（Redis/内存） |
+| 客户端带什么 | 完整凭证 + 声明 + 签名 | 一个随机 ID |
+| 鉴权怎么做 | **验签**（纯 CPU，微秒级） | **查表**（一次 Redis GET） |
+| 多实例部署 | 天然支持（无需共享状态） | 需要共享 session 存储 |
+| Redis 挂了 | 鉴权**照常工作** | 鉴权全挂 |
+| 吊销 | ❌ 做不到 | ✅ 删 key 即可 |
+| 存储成本 | 0 | 每会话一条 |
+
+**为什么本项目选 JWT**：内部系统、单一角色、多实例部署简单、鉴权不需要额外 I/O。
+
+**三个无法回避的代价**：
+
+| 代价 | 具体表现 |
+| --- | --- |
+| **不可吊销** | 退出登录只是客户端丢弃 token，服务端仍认；**改密码后旧 token 在 TTL 内依然有效** |
+| **payload 明文** | 令牌里不能放敏感数据 |
+| **密钥是单点** | 密钥泄露 = 任何人可签发任意身份（实验 3） |
+
+#### 5.6.6 无状态下的"失效"只能靠两个旋钮
+
+因为服务端没有"删除"这个动作，"凭证何时失效"只能写在令牌自己身上：
+
+```json
+{"exp": 1792558491}   // Unix 秒，签发时 = now + JWT_TTL
+```
+
+`jwt.ParseWithClaims` 会**自动校验 `exp`**，过期则 `token.Valid == false` → 401。
+
+| 旋钮 | 效果 |
+| --- | --- |
+| `JWT_TTL`（默认 2h） | 缩短可减少泄露窗口，但用户要更频繁重新登录 |
+| `JWT_SECRET` 轮换 | 立即让**所有**令牌失效（无差别打击） |
+
+#### 5.6.7 已实现：`jti` 黑名单让"退出登录"真正生效
+
+**不要**把完整 JWT 存进 Redis——那是"把无状态改成有状态"最差的形态（白付了验签成本，又背上存储）。
+本项目采用**只记"已吊销"的 `jti` 名单**：
+
+```
+登录：claims 里加 jti（16 字节随机 hex）           → 每个令牌有唯一 ID
+退出：POST /api/v1/sessions/logout
+        └─ Redis SET adx:jwt-revoked:<jti> "1" EX <令牌剩余有效期>
+鉴权：ParseToken 验签通过后，EXISTS adx:jwt-revoked:<jti>
+        命中 → 401「令牌无效或已过期」
+```
+
+| 涉及层 | 落点 |
+| --- | --- |
+| **application** | `AuthService.Login` 签发时写 `jti`；`AuthService.ParseToken(ctx, raw)` 验签后查名单；新增 `AuthService.Logout(ctx, raw)` |
+| **端口** | `application.TokenRevoker { Revoke(ctx, tokenID, ttl); IsRevoked(ctx, tokenID) }` |
+| **infra（Redis）** | `cache.Client.Revoke` → `SET ... EX ttl`；`IsRevoked` → `EXISTS`（EXISTS 天然包含"已过期=不在"，不必自己判断 TTL） |
+| **infra（gin 中间件）** | `TokenParser` 端口签名加 `ctx`（要查 Redis）；中间件把**原始令牌**放进 context（key `rawToken`），供 logout 读取 |
+| **interfaces** | `POST /api/v1/sessions/logout`（挂在 authed 组）→ `204 No Content` |
+
+**四个刻意的设计选择**：
+
+| 选择 | 理由 |
+| --- | --- |
+| **TTL = 令牌剩余有效期**（`exp - now`），不是完整 TTL | 过期令牌本来就无效，再记是浪费；而且名单不会无限增长 |
+| 名单只存**已吊销**的令牌 | 正常情况下名单几乎为空，所以每次鉴权只是一次 `EXISTS`（几十微秒） |
+| 吊销名单**读失败 → 拒绝**（fail closed） | 与预算/频控的"读失败放行"相反：那边放行是"宁可少赚"，这边放行是"让已退出的令牌继续可用"，安全方向错误 |
+| 只吊销"当前这一个"令牌 | 同一账户可能有多个令牌（多设备），退出一个不该全部下线 |
+
+**实测（真实栈）**：
+
+```
+登录 payload: {"iss":"adx-lite","sub":"33","exp":...,"jti":"1164fcb4..."}
+退出前 GET /ads → 200
+POST /sessions/logout → 204
+退出后 GET /ads → 401
+Redis: adx:jwt-revoked:1164fcb4...  TTL=7198（≈ 令牌剩余有效期）
+```
+
+**仍未做的**：改密码后批量吊销该账户的**所有**令牌（需要"账户 → 有效 jti 列表"的反向索引，
+或用 5.6.5 表格里提到的 `token_version` 版本号方案）。目前只有"单个令牌退出"这一条路。
+
+**另一个方案（未采用）**：账户表加 `token_version`，登录时写进 claims，改密/登出时 `version++`，
+鉴权时比对——好处是"一次吊销全部设备"，代价是每次鉴权要读一次版本号（DB 或缓存）。
 
 ---
 

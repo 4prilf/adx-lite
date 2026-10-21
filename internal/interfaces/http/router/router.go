@@ -54,6 +54,11 @@ func New(
 		// 报表：只有"今天"（service 里用当前时钟算自然日边界，没有 date 参数）。
 		// 数据来自 events 表，而 events 是 worker 异步落库的 —— 所以这里读到的是**最终一致**的结果。
 		authed.GET("/ads/:id/report", report.New(reports).Report)
+
+		// 退出登录：把当前令牌的 jti 写进吊销名单，之后携带它的请求即被 401。
+		// 为什么挂在 authed 组而不是公开组：必须先证明"你持有这个令牌"，
+		// 否则任何人都能拿别人的 token 去吊销（虽然需要先有 token，但语义上仍应要求鉴权）。
+		authed.POST("/sessions/logout", accountHandler.Logout)
 	}
 
 	// 投放与点击：给媒体/客户端调用，不校验 JWT。

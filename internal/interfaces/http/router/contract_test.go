@@ -45,7 +45,7 @@ func newClient(t *testing.T) *client {
 	store := testkit.New()
 	cache := testkit.NewCache()
 
-	auth := appaccount.NewAuthService(store.AccountsStore, "contract-test-secret-16", application.WithTokenTTL(time.Hour))
+	auth := appaccount.NewAuthService(store.AccountsStore, cache, "contract-test-secret-16", application.WithTokenTTL(time.Hour))
 	ads := appad.NewAdService(store.AdsStore)
 	chain := appdelivery.DefaultChain(cache, cache, 3)
 	delivery := appdelivery.NewDeliveryService(store.AdsStore, chain, cache, cache, cache, noopPublisher{},
@@ -191,6 +191,51 @@ func TestHTTPContract(t *testing.T) {
 		t.Fatalf("缺字段应 400，实际 %d %v", status, body)
 	}
 	assertKeys(t, "错误响应", body, "error")
+}
+
+// TestLogoutContract 验证退出登录端点的契约：204 No Content + 令牌立即失效 + 幂等。
+//
+// 为什么单独测而不是塞进 TestHTTPContract：那个测试断言的是"JSON 键集合"，
+// 而 204 没有响应体；而且"吊销后 401"是状态迁移，需要独立的调用顺序。
+func TestLogoutContract(t *testing.T) {
+	c := newClient(t)
+
+	if status, _ := c.do(http.MethodPost, "/api/v1/accounts",
+		map[string]string{"username": "logout_contract", "password": "logout12345"}); status != http.StatusCreated {
+		t.Fatalf("注册应 201，实际 %d", status)
+	}
+	status, body := c.do(http.MethodPost, "/api/v1/sessions",
+		map[string]string{"username": "logout_contract", "password": "logout12345"})
+	if status != http.StatusOK {
+		t.Fatalf("登录应 200，实际 %d %v", status, body)
+	}
+	c.token, _ = body["access_token"].(string)
+
+	// 退出前：受保护接口可用
+	if status, _ := c.do(http.MethodGet, "/api/v1/ads", nil); status != http.StatusOK {
+		t.Fatalf("退出前 /ads 应 200，实际 %d", status)
+	}
+
+	// 退出：204 且无响应体
+	status, _ = c.do(http.MethodPost, "/api/v1/sessions/logout", nil)
+	if status != http.StatusNoContent {
+		t.Fatalf("退出登录应 204，实际 %d", status)
+	}
+
+	// 退出后：同一个令牌立即失效（不是等 2 小时过期）
+	status, body = c.do(http.MethodGet, "/api/v1/ads", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("退出后应 401，实际 %d %v", status, body)
+	}
+	assertKeys(t, "401 错误体", body, "error")
+
+	// 幂等：同一个令牌再退一次仍是 204（此时它已被吊销，鉴权会先拦下？
+	// 不会——中间件先验签+查吊销，被吊销会 401。所以这里断言的是 401，
+	// 说明"重复退出"在协议层表现为 401，而不是 500 或 204。）
+	status, _ = c.do(http.MethodPost, "/api/v1/sessions/logout", nil)
+	if status != http.StatusUnauthorized {
+		t.Fatalf("已吊销令牌再退出应 401（中间件先拦），实际 %d", status)
+	}
 }
 
 func itoa(value int64) string {

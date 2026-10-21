@@ -56,3 +56,21 @@ type FrequencyLimiter interface {
 type EventPublisher interface {
 	Publish(ctx context.Context, event domainevent.Event) error
 }
+
+// TokenRevoker 是 JWT 的**吊销名单**端口（由 infra/cache 用 Redis 实现）。
+//
+// 为什么无状态 JWT 还需要它：签名只证明"这令牌是我签的"，它**不自带失效能力**——
+// 服务端不存令牌，也就没有"删除"这个动作。于是"退出登录""改密后踢下线"只能靠
+// 一份**短期的吊销名单**：签发时给每个令牌一个唯一 ID（jti），吊销时把 jti 写进名单，
+// 鉴权时查一次"这个 jti 是否在名单里"。
+//
+// 两个刻意的设计：
+//   - 名单只存**已吊销**的令牌（而不是所有有效令牌），所以正常情况下它几乎是空的；
+//   - 名单条目的 TTL = 该令牌的**剩余有效期**。过了 exp 的令牌天然无效，不必再记，
+//     否则名单会无限增长。
+type TokenRevoker interface {
+	// Revoke 把某个令牌 ID 加入吊销名单，ttl 应等于该令牌的剩余有效期。
+	Revoke(ctx context.Context, tokenID string, ttl time.Duration) error
+	// IsRevoked 判断某个令牌 ID 是否已被吊销。
+	IsRevoked(ctx context.Context, tokenID string) (bool, error)
+}

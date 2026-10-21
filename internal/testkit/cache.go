@@ -21,7 +21,8 @@ import (
 type Cache struct {
 	mu       sync.Mutex
 	spent    map[string]int64
-	billed   map[string]bool // 点击幂等标记：key = ClickDedupeKey(clickID)
+	billed   map[string]bool      // 点击幂等标记：key = ClickDedupeKey(clickID)
+	revoked  map[string]time.Time // JWT 吊销名单：jti -> 过期时间
 	clicks   map[string]clickEntry
 	freq     map[string]freqEntry
 	capacity int
@@ -40,10 +41,11 @@ type freqEntry struct {
 // NewMemory 创建内存缓存。
 func NewCache() *Cache {
 	return &Cache{
-		spent:  map[string]int64{},
-		billed: map[string]bool{},
-		clicks: map[string]clickEntry{},
-		freq:   map[string]freqEntry{},
+		spent:   map[string]int64{},
+		billed:  map[string]bool{},
+		revoked: map[string]time.Time{},
+		clicks:  map[string]clickEntry{},
+		freq:    map[string]freqEntry{},
 	}
 }
 
@@ -110,6 +112,35 @@ func (m *Cache) LoadClick(_ context.Context, clickID string) (domainad.ClickToke
 		return domainad.ClickToken{}, domainad.ErrClickTokenMissing
 	}
 	return entry.token, nil
+}
+
+// Revoke 把令牌 jti 加入吊销名单（内存实现，带过期时间以对齐 Redis 的 TTL 语义）。
+func (m *Cache) Revoke(_ context.Context, tokenID string, ttl time.Duration) error {
+	if tokenID == "" || ttl <= 0 {
+		return nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.revoked[tokenID] = time.Now().Add(ttl)
+	return nil
+}
+
+// IsRevoked 判断令牌是否已被吊销（过期的名单条目视为不存在，与 Redis 的 TTL 一致）。
+func (m *Cache) IsRevoked(_ context.Context, tokenID string) (bool, error) {
+	if tokenID == "" {
+		return false, nil
+	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	expiresAt, ok := m.revoked[tokenID]
+	if !ok {
+		return false, nil
+	}
+	if time.Now().After(expiresAt) {
+		delete(m.revoked, tokenID)
+		return false, nil
+	}
+	return true, nil
 }
 
 // AllowImpression 频控（固定小时窗口）。

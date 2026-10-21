@@ -362,7 +362,7 @@ func TestInvalidClickToken(t *testing.T) {
 func TestAuthRegisterLogin(t *testing.T) {
 	ctx := context.Background()
 	accounts := testkit.NewAccounts()
-	auth := appaccount.NewAuthService(accounts, "test-secret-at-least-16-chars")
+	auth := appaccount.NewAuthService(accounts, testkit.NewCache(), "test-secret-at-least-16-chars")
 
 	if _, err := auth.Register(ctx, "advertiser", "short"); !errors.Is(err, application.ErrWeakPassword) {
 		t.Fatalf("弱密码应被拒绝，实际 %v", err)
@@ -386,14 +386,74 @@ func TestAuthRegisterLogin(t *testing.T) {
 		t.Fatalf("登录失败: %v", err)
 	}
 
-	accountID, err := auth.ParseToken(token)
+	accountID, err := auth.ParseToken(ctx, token)
 	if err != nil || accountID != account.ID {
 		t.Fatalf("令牌解析应返回账户 ID=%d，实际 %d err=%v", account.ID, accountID, err)
 	}
 	// 篡改令牌（改签名的最后一个字符）必须失败。
 	tampered := token[:len(token)-2] + "xx"
-	if _, err := auth.ParseToken(tampered); err == nil {
+	if _, err := auth.ParseToken(ctx, tampered); err == nil {
 		t.Fatal("被篡改的令牌必须校验失败")
+	}
+}
+
+// TestLogoutRevokesToken 验证"退出登录"真的让令牌失效——这是无状态 JWT 唯一缺失的能力。
+//
+// 它同时钉住三件事：
+//  1. 退出后同一个令牌立刻 401（不是等 2 小时过期）；
+//  2. 退出是**幂等**的：重复退出不报错；
+//  3. 只吊销"当前这一个"令牌——同一账户的其它令牌仍然有效（否则等于把"退出一个设备"
+//     做成了"全部设备下线"）。
+func TestLogoutRevokesToken(t *testing.T) {
+	ctx := context.Background()
+	accounts := testkit.NewAccounts()
+	mem := testkit.NewCache()
+	auth := appaccount.NewAuthService(accounts, mem, "test-secret-at-least-16-chars")
+
+	if _, err := auth.Register(ctx, "logout_user", "password-123"); err != nil {
+		t.Fatalf("注册失败: %v", err)
+	}
+
+	// 同一账户登录两次 → 两个不同的令牌（各自的 jti）
+	tokenA, _, err := auth.Login(ctx, "logout_user", "password-123")
+	if err != nil {
+		t.Fatalf("第一次登录失败: %v", err)
+	}
+	tokenB, _, err := auth.Login(ctx, "logout_user", "password-123")
+	if err != nil {
+		t.Fatalf("第二次登录失败: %v", err)
+	}
+	if tokenA == tokenB {
+		t.Fatal("两次登录应得到不同令牌（jti 不同），否则无法只吊销其中一个")
+	}
+
+	// 退出前两个都可用
+	if _, err := auth.ParseToken(ctx, tokenA); err != nil {
+		t.Fatalf("退出前 tokenA 应有效: %v", err)
+	}
+
+	if err := auth.Logout(ctx, tokenA); err != nil {
+		t.Fatalf("退出登录失败: %v", err)
+	}
+
+	// ① 被吊销的那个立刻失效
+	if _, err := auth.ParseToken(ctx, tokenA); !errors.Is(err, application.ErrInvalidCredentials) {
+		t.Fatalf("退出后 tokenA 应失效，实际 err=%v", err)
+	}
+
+	// ② 另一个令牌不受影响
+	if _, err := auth.ParseToken(ctx, tokenB); err != nil {
+		t.Fatalf("tokenB 不应受影响，实际 err=%v", err)
+	}
+
+	// ③ 幂等：重复退出不报错
+	if err := auth.Logout(ctx, tokenA); err != nil {
+		t.Fatalf("重复退出应幂等，实际 err=%v", err)
+	}
+
+	// ④ 伪造令牌退出也不报错（已经无效了，语义上就是"已退出"）
+	if err := auth.Logout(ctx, "not-a-real-token"); err != nil {
+		t.Fatalf("非法令牌退出应幂等返回 nil，实际 err=%v", err)
 	}
 }
 

@@ -1,6 +1,7 @@
 package middleware_test
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -18,7 +19,7 @@ type fakeParser struct {
 	err       error
 }
 
-func (f fakeParser) ParseToken(token string) (int64, error) {
+func (f fakeParser) ParseToken(_ context.Context, token string) (int64, error) {
 	if f.err != nil {
 		return 0, f.err
 	}

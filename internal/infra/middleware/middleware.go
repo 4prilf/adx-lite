@@ -11,6 +11,7 @@
 package middleware
 
 import (
+	"context"
 	"log"
 	"net/http"
 	"strings"
@@ -23,13 +24,22 @@ import (
 // 用常量而不是散落的字符串字面量：写错键名是这类代码最常见的 bug。
 const AccountIDKey = "accountID"
 
+// RawTokenKey 是原始令牌在 gin.Context 里的键名。
+//
+// 为什么中间件要把它放进 context：退出登录需要拿到 token 本体（才能读出 jti 去吊销）。
+// 只放 accountID 不够——同一个账户可能有多个令牌，退出登录只该吊销"当前这一个"。
+const RawTokenKey = "rawToken"
+
 // TokenParser 是鉴权中间件需要的能力（端口）。
 //
 // 只声明"解析令牌"这一个方法，而不是直接依赖 *appaccount.AuthService：
 // 这样 infra 不 import application/service，依赖方向保持"外层 → 内层"，
 // 同时测试里塞一个假解析器就能覆盖中间件的全部逻辑。
+//
+// 带 ctx 是因为实现方要查吊销名单（Redis）——这是"无状态 JWT 想支持退出登录"
+// 必付的成本：每次鉴权多一次 EXISTS。
 type TokenParser interface {
-	ParseToken(token string) (int64, error)
+	ParseToken(ctx context.Context, token string) (int64, error)
 }
 
 // Auth 是**装饰器（中间件）**：在业务 handler 之前完成鉴权。
@@ -43,12 +53,16 @@ func Auth(parser TokenParser) gin.HandlerFunc {
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "缺少 Bearer 令牌"})
 			return
 		}
-		accountID, err := parser.ParseToken(strings.TrimPrefix(header, "Bearer "))
+		raw := strings.TrimPrefix(header, "Bearer ")
+		accountID, err := parser.ParseToken(c.Request.Context(), raw)
 		if err != nil {
+			// 注意：令牌被吊销也走这条分支——对外仍是"无效或已过期"，
+			// 不告诉调用方"你的令牌是被登出掉的"（那是无用的信息泄露）。
 			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "令牌无效或已过期"})
 			return
 		}
 		c.Set(AccountIDKey, accountID)
+		c.Set(RawTokenKey, raw)
 		c.Next()
 	}
 }
@@ -61,6 +75,16 @@ func AccountID(c *gin.Context) int64 {
 	}
 	id, _ := value.(int64)
 	return id
+}
+
+// RawToken 取出当前请求携带的原始令牌（退出登录用）。
+func RawToken(c *gin.Context) string {
+	value, exists := c.Get(RawTokenKey)
+	if !exists {
+		return ""
+	}
+	token, _ := value.(string)
+	return token
 }
 
 // RequestLog 记录每个请求的耗时。

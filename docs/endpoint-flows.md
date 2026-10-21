@@ -23,7 +23,8 @@ engine.Use(gin.Recovery(), RequestLog(), CORS())        ← 全局，顺序有�
     ├─ GET  /ads                       → ad.Handler.ListAds
     ├─ GET  /ads/:id                   → ad.Handler.GetAd
     ├─ POST /ads/:id/status            → ad.Handler.SetAdStatus
-    └─ GET  /ads/:id/report            → report.Handler.Report
+    ├─ GET  /ads/:id/report            → report.Handler.Report
+    └─ POST /sessions/logout           → account.Handler.Logout（吊销当前 JWT）
 ```
 
 **`middleware.Auth`（装饰器）的四个分支**（[middleware.go:39](../internal/infra/middleware/middleware.go#L39)）：
@@ -123,6 +124,62 @@ account.Handler.Login                                     http/account/handler.g
 - 签发用 HS256 + 启动期校验过的 `JWT_SECRET`（少于 16 字符直接启动失败，见 `config.validateSecret`）。
 
 **副作用**：无（纯读 + 计算）。
+
+---
+
+## 3.1 `POST /api/v1/sessions/logout` — 退出登录（需登录）
+
+**为什么需要它**：JWT 是自包含的，服务端不存令牌 —— 所以"退出登录"没有会话可删。
+实现方式是**记住这个令牌已作废**：登录时给令牌一个 `jti`（唯一 ID），退出时把 `jti` 写进 Redis 吊销名单。
+
+**调用链**
+
+```
+middleware.Auth                                           infra/middleware/middleware.go:39
+├─ 验签 + 查吊销名单 → 通过
+└─ c.Set("accountID", id) + c.Set("rawToken", 原始令牌)
+   │
+   └─ account.Handler.Logout                              http/account/handler.go
+      ├─ raw := middleware.RawToken(c)                    ← 中间件已验签，这里只取不重验
+      └─ AuthService.Logout(ctx, raw)                     application/account/service.go
+         ├─ parseClaims(raw)：验签 + 解出 jti / exp
+         │     失败（签名错/已过期）→ 返回 nil（对调用方而言"已经退出了"，幂等）
+         ├─ ttl := time.Until(exp)                         ← **剩余有效期**，不是完整 TTL
+         │      ttl <= 0 → 返回 nil（已过期，无需记名单）
+         └─ TokenRevoker.Revoke(ctx, jti, ttl) → 端口
+            └─ cache.Client.Revoke                        infra/cache/cache.go
+                  └─ SET adx:jwt-revoked:<jti> "1" EX <ttl>   ★ Redis
+→ 204 No Content
+```
+
+**鉴权侧如何生效**（下一次请求就会被拦）：
+
+```
+middleware.Auth → ParseToken(ctx, raw)
+   ├─ 验签（HS256 白名单 + exp）
+   └─ TokenRevoker.IsRevoked(ctx, jti)        ← EXISTS adx:jwt-revoked:<jti>
+        命中 → 401「令牌无效或已过期」
+```
+
+**业务逻辑要点**
+
+- **204 而不是 200**：退出登录没有响应体可言。
+- **幂等**：重复退出、令牌刚好过期、令牌非法，一律返回 `nil`（对调用方来说"已经退出了"）。
+  注意：**已吊销**的令牌再退出会得到 401——因为中间件在进入 handler 前就拦下了；语义上仍是"已退出"。
+- **只吊销当前这一个令牌**：同一账户多设备登录有多个 `jti`，退出一个不该让其它下线。
+  代价是无法"一键踢掉所有设备"（需要反向索引或 `token_version` 方案）。
+- **名单 TTL = 剩余有效期**：过期令牌天然无效，再记是浪费；名单也不会无限增长。
+- **名单读失败 → 拒绝（fail closed）**：与预算/频控的"读失败放行"相反——这里放行等于让已退出的令牌继续可用，方向错误。
+
+**实测（真实栈）**
+
+```
+登录 payload: {"iss":"adx-lite","sub":"33","exp":...,"jti":"1164fcb4..."}
+退出前 GET /ads → 200      POST /sessions/logout → 204     退出后 GET /ads → 401
+Redis: adx:jwt-revoked:1164fcb4...  TTL=7198（≈ 令牌剩余有效期 2h）
+```
+
+**副作用**：Redis 写入一条吊销记录（TTL = 令牌剩余有效期）。
 
 ---
 
@@ -870,6 +927,7 @@ type ClickToken struct {
 | --- | --- | --- | --- |
 | `POST /accounts` | 插入 `accounts` | — | — |
 | `POST /sessions` | 读 `accounts` | — | — |
+| `POST /sessions/logout` | — | 写 `adx:jwt-revoked:<jti>`（TTL=令牌剩余有效期） | — |
 | `POST /ads` | 插入 `ads` | — | — |
 | `GET /ads` | 读 `ads` | — | — |
 | `GET /ads/:id` | 读 `ads` | — | — |
